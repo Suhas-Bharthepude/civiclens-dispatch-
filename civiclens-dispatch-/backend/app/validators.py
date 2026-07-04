@@ -37,7 +37,7 @@ MAX_LOCATION_LENGTH = 500
 
 # Valid source values (if you want to restrict them)
 # Set to None to allow any source string
-VALID_SOURCES = {"citizen", "dispatcher", "sensor", "police", "fire_dept", "ems"}
+VALID_SOURCES = {"citizen", "dispatcher", "sensor", "police", "fire_dept", "ems", "other"}
 
 
 # ========================================
