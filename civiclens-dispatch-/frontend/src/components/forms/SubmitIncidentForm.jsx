@@ -74,7 +74,7 @@ function FileDropZone({ id, name, accept, file, onClear, onChange, icon: Icon, p
 
 function SubmitIncidentForm({ onSubmitted }) {
   const [formData, setFormData] = useState({
-    source: '', sourceOther: '', description: '', location: '',
+    source: '', description: '', location: '',
   })
   const [audioFile,     setAudioFile]     = useState(null)
   const [imageFile,     setImageFile]     = useState(null)
@@ -86,9 +86,8 @@ function SubmitIncidentForm({ onSubmitted }) {
 
   function validateForm() {
     setSubmitError(null)
-    if (!formData.source)                                           { setSubmitError('Please select a report source'); return false }
-    if (formData.source === 'other' && !formData.sourceOther.trim()) { setSubmitError('Please specify the report source'); return false }
-    if (descLen < 10)                                               { setSubmitError('Description must be at least 10 characters'); return false }
+    if (!formData.source)          { setSubmitError('Please select a report source'); return false }
+    if (descLen < 10)              { setSubmitError('Description must be at least 10 characters'); return false }
     if (!formData.location.trim())                                  { setSubmitError('Location is required'); return false }
     return true
   }
@@ -99,7 +98,7 @@ function SubmitIncidentForm({ onSubmitted }) {
   }
 
   function resetForm() {
-    setFormData({ source: '', sourceOther: '', description: '', location: '' })
+    setFormData({ source: '', description: '', location: '' })
     setAudioFile(null)
     setImageFile(null)
     setSubmitError(null)
@@ -119,13 +118,7 @@ function SubmitIncidentForm({ onSubmitted }) {
     setSubmitSuccess(false)
 
     try {
-      const submitData = {
-        ...formData,
-        source: formData.source === 'other' ? formData.sourceOther.trim() : formData.source,
-      }
-      delete submitData.sourceOther
-
-      const newIncident = await createIncident(submitData)
+      const newIncident = await createIncident(formData)
       const incidentId  = newIncident.id
 
       if (audioFile) {
@@ -188,17 +181,6 @@ function SubmitIncidentForm({ onSubmitted }) {
           <option value="sensor">Automated Sensor</option>
           <option value="other">Other</option>
         </select>
-        {formData.source === 'other' && (
-          <input
-            type="text"
-            name="sourceOther"
-            value={formData.sourceOther}
-            onChange={handleInputChange}
-            placeholder="Specify source…"
-            required
-            className={cn(INPUT_CLASS, 'mt-1.5')}
-          />
-        )}
       </FormField>
 
       {/* Description */}
