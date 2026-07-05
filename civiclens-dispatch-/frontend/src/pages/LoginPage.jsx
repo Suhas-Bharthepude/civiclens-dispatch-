@@ -13,7 +13,7 @@ const INPUT_CLASS = cn(
 
 const LoginPage = () => {
   const [username, setUsername] = useState('dispatcher')
-  const [password, setPassword] = useState('dispatch123')
+  const [password, setPassword] = useState('demo1234')
   const [error,    setError]    = useState(null)
   const [loading,  setLoading]  = useState(false)
 
