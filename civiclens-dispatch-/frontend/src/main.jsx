@@ -8,12 +8,19 @@ import '@fontsource/inter/700.css'
 
 import './index.css'
 import App from './App.jsx'
+import StyleGuide from './pages/StyleGuide.jsx'
 import { AuthProvider } from './context/AuthContext.jsx'
+
+const showStyleGuide = new URLSearchParams(window.location.search).has('styleguide')
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <AuthProvider>
-      <App />
-    </AuthProvider>
+    {showStyleGuide ? (
+      <StyleGuide />
+    ) : (
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    )}
   </StrictMode>,
 )

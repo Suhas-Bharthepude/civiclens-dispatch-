@@ -2,43 +2,42 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ── Light mode tokens (rarely used — app defaults to dark) ── */
+/* Dark-only. This is a 24/7 operations console; a light theme was removed
+   rather than shipped unreachable behind a hardcoded `class="dark"`.
+
+   Severity and status hexes below were validated against --surface with
+   scripts/validate_palette.js: each clears 4.5:1 as text, and adjacent steps
+   within a scale clear the CVD and normal-vision separation floors. Severity
+   spans only two hues on purpose — three points on the amber->red arc measured
+   below the normal-vision floor, so `critical` separates from `high` by fill
+   inversion, not by hue. Re-run the validator before changing any of them. */
 :root {
-  --background:         #f8fafc;
-  --surface:            #ffffff;
-  --surface-2:          #f1f5f9;
-  --border:             #e2e8f0;
-  --border-strong:      #cbd5e1;
-  --text-primary:       #0f172a;
-  --text-secondary:     #475569;
-  --text-muted:         #94a3b8;
-  --accent:             #f59e0b;
-  --accent-foreground:  #ffffff;
-  --severity-low:       #64748b;
-  --severity-medium:    #d97706;
-  --severity-high:      #dc2626;
-  --severity-critical:  #b91c1c;
+  --background:        #080c17;
+  --surface:           #0f1623;
+  --surface-raised:    #1a2640;
+  --border:            #243047;
+  --border-strong:     #2e3d57;
+
+  --text-primary:      #f1f5f9;
+  --text-secondary:    #94a3b8;
+  --text-muted:        #8496ad;
+
+  --accent:            #dbe4f0;
+  --accent-ink:        #080c17;
+
+  --severity-low:      #8c8f99;
+  --severity-medium:   #e0ad1c;
+  --severity-high:     #f43f5e;
+  --severity-critical: #f43f5e;
+
+  --status-pending:    #8c8f99;
+  --status-active:     #2f95f5;
+  --status-resolved:   #35c08a;
+
+  --chart-grid:        #1c2740;
+  --chart-axis:        #2e3d57;
 }
 
-/* ── Dark mode (operational palette) ── */
-html.dark {
-  --background:         #080c17;
-  --surface:            #0f1623;
-  --surface-2:          #1a2640;
-  --border:             #243047;
-  --border-strong:      #2e3d57;
-  --text-primary:       #f1f5f9;
-  --text-secondary:     #94a3b8;
-  --text-muted:         #64748b;
-  --accent:             #f59e0b;
-  --accent-foreground:  #080c17;
-  --severity-low:       #64748b;
-  --severity-medium:    #d97706;
-  --severity-high:      #dc2626;
-  --severity-critical:  #b91c1c;
-}
-
-/* ── Base layer ── */
 @layer base {
   *,
   *::before,
@@ -58,14 +57,12 @@ html.dark {
     background: var(--background);
     color: var(--text-primary);
     font-feature-settings: 'cv11', 'ss01';
-    font-variant-numeric: tabular-nums;
     min-height: 100vh;
   }
 
   ::-webkit-scrollbar         { width: 6px; height: 6px; }
   ::-webkit-scrollbar-track   { background: var(--background); }
-  ::-webkit-scrollbar-thumb   { background: var(--border-strong);
-                                 border-radius: 3px; }
+  ::-webkit-scrollbar-thumb   { background: var(--border-strong); border-radius: 3px; }
   ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
 
   :focus-visible {
@@ -77,19 +74,28 @@ html.dark {
     font-family: inherit;
   }
 
-  /* Selection */
   ::selection {
-    background: rgba(245,158,11,0.25);
+    background: rgb(219 228 240 / 0.22);
     color: var(--text-primary);
   }
 }
 
-/* ── Animations ── */
 @keyframes toast-in {
   from { opacity: 0; transform: translateY(10px) scale(0.97); }
-  to   { opacity: 1; transform: translateY(0)    scale(1);    }
+  to   { opacity: 1; transform: none; }
 }
 
 .animate-toast-in {
   animation: toast-in 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
