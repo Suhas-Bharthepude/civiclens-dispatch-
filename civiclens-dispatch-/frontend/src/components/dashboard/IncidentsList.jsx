@@ -1,15 +1,26 @@
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useMemo } from 'react'
 import { Search, X, RefreshCw, ClipboardList, AlertTriangle, Filter, ArrowUpDown } from 'lucide-react'
 
-import { getIncidents }   from '../../api/client'
-import IncidentTable      from './IncidentTable'
-import { EmptyState }     from '../ui/EmptyState'
-import { Skeleton }       from '../ui/Skeleton'
-import { Button }         from '../ui/Button'
-import { Select }         from '../ui/Select'
-import { cn }             from '../../lib/cn'
-import useAutoRefresh     from '../../hooks/useAutoRefresh'
-import useDebounce        from '../../hooks/useDebounce'
+import { useIncidents } from '../../data/queries'
+import IncidentTable from './IncidentTable'
+import { EmptyState } from '../ui/EmptyState'
+import { Skeleton } from '../ui/Skeleton'
+import { Button } from '../ui/Button'
+import { Select } from '../ui/Select'
+import { cn } from '../../lib/cn'
+import useDebounce from '../../hooks/useDebounce'
+
+function formatTimeAgo(timestamp) {
+  if (!timestamp) return 'never'
+  const secs = Math.floor((Date.now() - timestamp) / 1000)
+  if (secs < 5) return 'just now'
+  if (secs < 60) return `${secs}s ago`
+  const mins = Math.floor(secs / 60)
+  if (mins < 60) return `${mins}m ago`
+  const hrs = Math.floor(mins / 60)
+  if (hrs < 24) return `${hrs}h ago`
+  return `${Math.floor(hrs / 24)}d ago`
+}
 
 const TYPE_OPTIONS = [
   { value: 'all',            label: 'All Types'      },
@@ -30,70 +41,30 @@ const SORT_OPTIONS = [
   { value: 'incident_type_asc',  label: 'Type (A→Z)'          },
 ]
 
-const IncidentsList = ({
-  onSelectIncident,
-  selectedIncidentId,
-  refreshTrigger,
-  wsUpdate,
-  wsConnected,
-}) => {
-  const [incidents,      setIncidents]      = useState([])
-  const [loading,        setLoading]        = useState(true)
-  const [error,          setError]          = useState(null)
-  const [sortField,      setSortField]      = useState('created_at')
-  const [sortDirection,  setSortDirection]  = useState('desc')
-  const [filterType,     setFilterType]     = useState('all')
-  const [searchTerm,     setSearchTerm]     = useState('')
-  const [,               setSecondsTick]    = useState(0)
+const IncidentsList = ({ onSelectIncident, selectedIncidentId }) => {
+  const [sortField, setSortField] = useState('created_at')
+  const [sortDirection, setSortDirection] = useState('desc')
+  const [filterType, setFilterType] = useState('all')
+  const [searchTerm, setSearchTerm] = useState('')
+  // Resolved when the refresh control is hovered rather than on a timer. The
+  // old 1s tick re-rendered every row once a second to keep a tooltip current,
+  // and reading the clock during render is not safe to repeat anyway.
+  const [lastUpdatedLabel, setLastUpdatedLabel] = useState('')
   const debouncedSearch = useDebounce(searchTerm, 400)
 
-  const fetchIncidents = useCallback(async (isFirstLoad = false) => {
-    try {
-      if (isFirstLoad) { setLoading(true); setError(null) }
-      const filters = {}
-      if (debouncedSearch.trim()) filters.search = debouncedSearch.trim()
-      const data = await getIncidents(filters)
-      setIncidents(data)
-      setError(null)
-    } catch (err) {
-      if (isFirstLoad) setError(err.message || 'Failed to fetch incidents')
-      throw err
-    } finally {
-      setLoading(false)
-    }
-  }, [debouncedSearch])
+  const {
+    data: incidents = [],
+    isPending,
+    isFetching,
+    isError,
+    error,
+    dataUpdatedAt,
+    refetch,
+  } = useIncidents(debouncedSearch)
 
-  useEffect(() => { fetchIncidents(true) }, [fetchIncidents])
-  useEffect(() => { if (refreshTrigger > 0) fetchIncidents(false) }, [refreshTrigger, fetchIncidents])
-
-  useEffect(() => {
-    if (!wsUpdate) return
-    if (wsUpdate.event === 'incident_created') {
-      setIncidents(prev => [wsUpdate.incident, ...prev])
-    } else if (wsUpdate.event === 'incident_updated') {
-      setIncidents(prev => prev.map(inc => inc.id === wsUpdate.incident.id ? wsUpdate.incident : inc))
-    }
-  }, [wsUpdate])
-
-  const { isRefreshing, lastUpdated, refreshError, triggerRefresh } =
-    useAutoRefresh(fetchIncidents, 30000, !loading && !wsConnected)
-
-  useEffect(() => {
-    const id = setInterval(() => setSecondsTick(n => n + 1), 1000)
-    return () => clearInterval(id)
-  }, [])
-
-  const formatTimeAgo = (date) => {
-    if (!date) return 'never'
-    const secs = Math.floor((Date.now() - date.getTime()) / 1000)
-    if (secs < 5)  return 'just now'
-    if (secs < 60) return `${secs}s ago`
-    const mins = Math.floor(secs / 60)
-    if (mins < 60) return `${mins}m ago`
-    const hrs = Math.floor(mins / 60)
-    if (hrs < 24) return `${hrs}h ago`
-    return `${Math.floor(hrs / 24)}d ago`
-  }
+  // A failed background refresh is reported inline; a failure with nothing
+  // cached to fall back on takes over the panel below.
+  const refreshFailed = isError && incidents.length > 0
 
   const handleSort = (field) => {
     if (sortField === field) {
@@ -124,7 +95,7 @@ const IncidentsList = ({
     })
   }, [incidents, sortField, sortDirection, filterType])
 
-  if (loading) {
+  if (isPending) {
     return (
       <div className="flex flex-col gap-2 h-full">
         {[...Array(6)].map((_, i) => (
@@ -134,14 +105,14 @@ const IncidentsList = ({
     )
   }
 
-  if (error) {
+  if (isError && incidents.length === 0) {
     return (
       <EmptyState
         icon={AlertTriangle}
         title="Failed to load incidents"
-        description={error}
+        description={error?.message || 'The server did not respond.'}
         action={
-          <Button variant="secondary" size="sm" onClick={() => fetchIncidents(true)}>
+          <Button variant="secondary" size="sm" onClick={() => refetch()}>
             Retry
           </Button>
         }
@@ -220,19 +191,22 @@ const IncidentsList = ({
             }
           </span>
 
-          {isRefreshing ? (
+          {isFetching ? (
             <RefreshCw size={13} className="text-text-muted animate-spin" />
           ) : (
             <button
-              onClick={triggerRefresh}
+              onClick={() => refetch()}
+              onMouseEnter={() => setLastUpdatedLabel(formatTimeAgo(dataUpdatedAt))}
+              onFocus={() => setLastUpdatedLabel(formatTimeAgo(dataUpdatedAt))}
               className="text-text-muted hover:text-text-secondary transition-colors"
-              title={`Last updated ${formatTimeAgo(lastUpdated)}`}
+              title={lastUpdatedLabel ? `Last updated ${lastUpdatedLabel}` : 'Refresh incidents'}
+              aria-label="Refresh incidents"
             >
               <RefreshCw size={13} />
             </button>
           )}
 
-          {refreshError && (
+          {refreshFailed && (
             <span className="text-caption text-red-400">Refresh failed</span>
           )}
         </div>

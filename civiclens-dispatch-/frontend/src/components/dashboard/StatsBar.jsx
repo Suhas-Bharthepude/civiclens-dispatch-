@@ -1,6 +1,5 @@
-import { useState, useEffect } from 'react'
 import { ClipboardList, AlertTriangle, Activity, TrendingUp } from 'lucide-react'
-import { getIncidents } from '../../api/client'
+import { useIncidents } from '../../data/queries'
 import { Skeleton } from '../ui/Skeleton'
 import { cn } from '../../lib/cn'
 
@@ -102,38 +101,26 @@ function StatCard({ label, value, delta, deltaLabel, icon: Icon, accent, loading
   )
 }
 
-function StatsBar({ refreshTrigger }) {
-  const [incidents, setIncidents] = useState([])
-  const [loading,   setLoading]   = useState(true)
-
-  useEffect(() => {
-    async function fetchData() {
-      try {
-        const data = await getIncidents()
-        setIncidents(data)
-      } catch (err) {
-        console.error('StatsBar fetch error:', err)
-      } finally {
-        setLoading(false)
-      }
-    }
-    fetchData()
-  }, [refreshTrigger])
+// Reads the unfiltered incidents query — the same cache the list renders from,
+// so the two no longer fetch the identical payload twice. It stays unfiltered
+// on purpose: these are totals, and they should not move when someone searches.
+function StatsBar() {
+  const { data: incidents = [], isPending } = useIncidents('')
 
   return (
     <div className="grid grid-cols-4 gap-4 flex-shrink-0">
       {STAT_CARDS.map(({ key, label, icon, accent, compute, deltaLabel }) => {
-        const result = loading ? {} : compute(incidents)
+        const result = isPending ? {} : compute(incidents)
         return (
           <StatCard
             key={key}
             label={label}
-            value={loading ? null : result.value}
-            delta={loading ? null : result.delta}
+            value={isPending ? null : result.value}
+            delta={isPending ? null : result.delta}
             deltaLabel={result.deltaLabel ?? deltaLabel}
             icon={icon}
             accent={accent}
-            loading={loading}
+            loading={isPending}
           />
         )
       })}

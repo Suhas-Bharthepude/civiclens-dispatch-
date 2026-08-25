@@ -1,5 +1,4 @@
-import { useState, useEffect } from 'react'
-import { getAIStatus } from '../../api/client'
+import { useAIStatus } from '../../data/queries'
 import { StatusDot } from '../ui/StatusDot'
 
 const STATUS_MAP = {
@@ -11,26 +10,11 @@ const STATUS_MAP = {
 }
 
 function AIStatusIndicator() {
-  const [status,      setStatus]      = useState('checking')
-  const [modelsReady, setModelsReady] = useState(0)
-  const [modelsTotal, setModelsTotal] = useState(4)
+  const { data, isPending, isError } = useAIStatus()
 
-  useEffect(() => {
-    async function checkStatus() {
-      try {
-        const data = await getAIStatus()
-        setStatus(data.pipeline_status || 'unknown')
-        setModelsReady(data.models_ready || 0)
-        setModelsTotal(data.models_total || 4)
-      } catch {
-        setStatus('unknown')
-      }
-    }
-    checkStatus()
-    const id = setInterval(checkStatus, 60000)
-    return () => clearInterval(id)
-  }, [])
-
+  const status = isPending ? 'checking' : isError ? 'unknown' : data?.pipeline_status || 'unknown'
+  const modelsReady = data?.models_ready ?? 0
+  const modelsTotal = data?.models_total ?? 4
   const cfg = STATUS_MAP[status] ?? STATUS_MAP.unknown
 
   return (

@@ -1,26 +1,12 @@
-import { useState, useEffect } from 'react'
-import { checkHealth } from '../../api/client'
+import { useHealth } from '../../data/queries'
 import { StatusDot } from '../ui/StatusDot'
 
 const HealthCheck = () => {
-  const [status, setStatus] = useState('checking')
+  const { data, isPending, isError } = useHealth()
 
-  useEffect(() => {
-    const check = async () => {
-      try {
-        await checkHealth()
-        setStatus('ok')
-      } catch {
-        setStatus('error')
-      }
-    }
-    check()
-    const id = setInterval(check, 30000)
-    return () => clearInterval(id)
-  }, [])
-
-  const dot   = status === 'ok' ? 'live' : status === 'error' ? 'error' : 'idle'
-  const label = status === 'ok' ? 'API' : status === 'error' ? 'API Offline' : 'API…'
+  const state = isPending ? 'checking' : isError || !data ? 'error' : 'ok'
+  const dot = state === 'ok' ? 'live' : state === 'error' ? 'error' : 'idle'
+  const label = state === 'ok' ? 'API' : state === 'error' ? 'API Offline' : 'API…'
 
   return (
     <span className="flex items-center gap-1.5">

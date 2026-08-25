@@ -1,4 +1,3 @@
-import { useState, useEffect } from 'react'
 import {
   LineChart, Line,
   BarChart, Bar,
@@ -9,7 +8,7 @@ import {
 } from 'recharts'
 import { BarChart3, AlertTriangle, TrendingUp, ClipboardList } from 'lucide-react'
 
-import { getAnalyticsSummary, getTimeseries, getRiskDistribution } from '../../api/client'
+import { useAnalytics } from '../../data/queries'
 import { Card }      from '../ui/Card'
 import { Skeleton }  from '../ui/Skeleton'
 import { EmptyState } from '../ui/EmptyState'
@@ -72,35 +71,9 @@ const fmtRisk = (v) => `${(v * 100).toFixed(1)}%`
 const fmtName = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1) : '—'
 
 const AnalyticsView = () => {
-  const [summary,    setSummary]    = useState(null)
-  const [timeseries, setTimeseries] = useState([])
-  const [riskDist,   setRiskDist]   = useState([])
-  const [loading,    setLoading]    = useState(true)
-  const [error,      setError]      = useState(null)
+  const { summary, timeseries, riskDist, isLoading, error } = useAnalytics()
 
-  useEffect(() => {
-    const fetchAll = async () => {
-      setLoading(true)
-      setError(null)
-      try {
-        const [summaryData, timeseriesData, riskData] = await Promise.all([
-          getAnalyticsSummary(),
-          getTimeseries(30),
-          getRiskDistribution(),
-        ])
-        setSummary(summaryData)
-        setTimeseries(timeseriesData)
-        setRiskDist(riskData)
-      } catch (err) {
-        setError(err.message || 'Failed to load analytics data')
-      } finally {
-        setLoading(false)
-      }
-    }
-    fetchAll()
-  }, [])
-
-  if (loading) {
+  if (isLoading) {
     return (
       <div className="flex flex-col gap-4 max-w-5xl mx-auto">
         <div className="grid grid-cols-4 gap-4">
@@ -117,7 +90,7 @@ const AnalyticsView = () => {
   }
 
   if (error) {
-    return <EmptyState icon={AlertTriangle} title="Failed to load analytics" description={error} />
+    return <EmptyState icon={AlertTriangle} title="Failed to load analytics" description={error.message || String(error)} />
   }
 
   if (!summary || summary.total_incidents === 0) {

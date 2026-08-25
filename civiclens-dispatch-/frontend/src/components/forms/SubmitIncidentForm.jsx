@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Mic, Image, Send, Loader2, RotateCcw, MapPin, CheckCircle2, AlertCircle, X } from 'lucide-react'
 
-import { createIncident, uploadAudio, uploadImage } from '../../api/client'
+import { useCreateIncident } from '../../data/mutations'
 import { Button }   from '../ui/Button'
 import { cn }       from '../../lib/cn'
 
@@ -73,6 +73,7 @@ function FileDropZone({ id, name, accept, file, onClear, onChange, icon: Icon, p
 }
 
 function SubmitIncidentForm({ onSubmitted }) {
+  const createMutation = useCreateIncident()
   const [formData, setFormData] = useState({
     source: '', description: '', location: '',
   })
@@ -118,17 +119,7 @@ function SubmitIncidentForm({ onSubmitted }) {
     setSubmitSuccess(false)
 
     try {
-      const newIncident = await createIncident(formData)
-      const incidentId  = newIncident.id
-
-      if (audioFile) {
-        try { await uploadAudio(incidentId, audioFile) }
-        catch (err) { console.error('Audio upload failed:', err) }
-      }
-      if (imageFile) {
-        try { await uploadImage(incidentId, imageFile) }
-        catch (err) { console.error('Image upload failed:', err) }
-      }
+      await createMutation.mutateAsync({ data: formData, audioFile, imageFile })
 
       setSubmitSuccess(true)
       resetForm()

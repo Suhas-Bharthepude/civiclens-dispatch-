@@ -1,11 +1,11 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState } from 'react'
 import {
   MapPin, Clock, Mic, FileImage, Headphones,
   RefreshCw, Trash2, X, AlertTriangle, CheckCircle2,
   Zap, RotateCcw, Bot, ClipboardList,
 } from 'lucide-react'
 
-import { updateIncidentStatus, reprocessIncident, deleteIncident } from '../../api/client'
+import { useUpdateStatus, useDeleteIncident, useReprocessIncident } from '../../data/mutations'
 import { Badge }      from '../ui/Badge'
 import { RiskBar }    from '../ui/RiskBar'
 import { Button }     from '../ui/Button'
@@ -94,61 +94,44 @@ function StatusActions({ currentStatus, isUpdating, onUpdate }) {
   )
 }
 
-const IncidentDetail = ({ incident, onClose, onStatusChange, onDeleted, userRole, showToast }) => {
-  const [isUpdating, setIsUpdating] = useState(false)
+const IncidentDetail = ({ incident, onClose, onDeleted, userRole, showToast }) => {
   const [updateError, setUpdateError] = useState(null)
-  const [visible, setVisible] = useState(false)
-  const prevIdRef = useRef(null)
-
-  useEffect(() => {
-    if (!incident) { setVisible(false); return }
-    if (incident.id !== prevIdRef.current) {
-      setVisible(false)
-      const t = setTimeout(() => setVisible(true), 40)
-      prevIdRef.current = incident.id
-      return () => clearTimeout(t)
-    }
-    setVisible(true)
-  }, [incident])
-
-  const handleStatusChange = async (newStatus) => {
+  const updateStatus = useUpdateStatus()
+  const removeIncident = useDeleteIncident()
+  const reprocess = useReprocessIncident()
+  const isUpdating = updateStatus.isPending || removeIncident.isPending
+  // The cache is repainted and rolled back by the mutation, so this only has
+  // to say what happened.
+  const handleStatusChange = (newStatus) => {
     setUpdateError(null)
-    setIsUpdating(true)
-    const previousStatus = incident.status
-    onStatusChange(incident.id, newStatus)
-    try {
-      await updateIncidentStatus(incident.id, newStatus)
-      showToast?.(`Incident #${String(incident.id).padStart(4, '0')} marked ${newStatus}`, 'success')
-    } catch (err) {
-      onStatusChange(incident.id, previousStatus)
-      setUpdateError(`Failed to update: ${err.message}`)
-    } finally {
-      setIsUpdating(false)
-    }
+    updateStatus.mutate(
+      { id: incident.id, status: newStatus },
+      {
+        onSuccess: () =>
+          showToast?.(`Incident #${String(incident.id).padStart(4, '0')} marked ${newStatus}`, 'success'),
+        onError: (err) => setUpdateError(`Failed to update: ${err.message}`),
+      },
+    )
   }
 
-  const handleDelete = async () => {
+  const handleDelete = () => {
     if (!window.confirm(`Permanently delete incident #${incident.id}? This cannot be undone.`)) return
-    setIsUpdating(true)
     setUpdateError(null)
-    try {
-      await deleteIncident(incident.id)
-      showToast?.(`Incident #${String(incident.id).padStart(4, '0')} deleted`, 'info')
-      onDeleted?.()
-    } catch (err) {
-      setUpdateError(`Delete failed: ${err.message}`)
-    } finally {
-      setIsUpdating(false)
-    }
+    removeIncident.mutate(incident.id, {
+      onSuccess: () => {
+        showToast?.(`Incident #${String(incident.id).padStart(4, '0')} deleted`, 'info')
+        onDeleted?.()
+      },
+      onError: (err) => setUpdateError(`Delete failed: ${err.message}`),
+    })
   }
 
-  const handleReprocess = async () => {
-    try {
-      await reprocessIncident(incident.id)
-      showToast?.(`Reprocessing queued for #${String(incident.id).padStart(4, '0')}`, 'info')
-    } catch (err) {
-      showToast?.(`Failed to reprocess: ${err.message}`, 'error')
-    }
+  const handleReprocess = () => {
+    reprocess.mutate(incident.id, {
+      onSuccess: () =>
+        showToast?.(`Reprocessing queued for #${String(incident.id).padStart(4, '0')}`, 'info'),
+      onError: (err) => showToast?.(`Failed to reprocess: ${err.message}`, 'error'),
+    })
   }
 
   const formatDate = (str) => {
@@ -207,13 +190,12 @@ const IncidentDetail = ({ incident, onClose, onStatusChange, onDeleted, userRole
         </button>
       </div>
 
-      {/* Scrollable content with fade-in on incident switch */}
+      {/* Keyed on the incident so switching selection remounts and replays the
+          fade. This used to be a state flag toggled from an effect, which cost
+          an extra render pass on every click. */}
       <div
-        className={cn(
-          'flex-1 overflow-y-auto px-5 py-4 flex flex-col gap-3.5',
-          'transition-opacity duration-200',
-          visible ? 'opacity-100' : 'opacity-0',
-        )}
+        key={incident.id}
+        className="flex-1 overflow-y-auto px-5 py-4 flex flex-col gap-3.5 animate-fade-in"
       >
         <Field label="Description">{incident.description}</Field>
 
