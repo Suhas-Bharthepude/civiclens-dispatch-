@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Never ignore frontend source (root .gitignore has a Python lib/ rule)
+!src/
+!src/**
