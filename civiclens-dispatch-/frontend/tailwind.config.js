@@ -23,41 +23,44 @@ export default {
         sans: ['Inter', 'system-ui', 'sans-serif'],
         mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
+      // Every colour is `rgb(var(--token) / <alpha-value>)` so opacity modifiers
+      // such as border-sev-high/40 actually resolve. Referencing the variable
+      // directly makes those classes generate nothing.
       colors: {
-        background:  'var(--background)',
-        surface:     'var(--surface)',
-        raised:      'var(--surface-raised)',
-        border:      'var(--border)',
-        'border-strong': 'var(--border-strong)',
+        background:  'rgb(var(--background) / <alpha-value>)',
+        surface:     'rgb(var(--surface) / <alpha-value>)',
+        raised:      'rgb(var(--surface-raised) / <alpha-value>)',
+        border:      'rgb(var(--border) / <alpha-value>)',
+        'border-strong': 'rgb(var(--border-strong) / <alpha-value>)',
 
-        ink:         'var(--text-primary)',
-        'ink-2':     'var(--text-secondary)',
-        'ink-muted': 'var(--text-muted)',
+        ink:         'rgb(var(--text-primary) / <alpha-value>)',
+        'ink-2':     'rgb(var(--text-secondary) / <alpha-value>)',
+        'ink-muted': 'rgb(var(--text-muted) / <alpha-value>)',
 
-        accent:      'var(--accent)',
-        'accent-ink': 'var(--accent-ink)',
+        accent:      'rgb(var(--accent) / <alpha-value>)',
+        'accent-ink': 'rgb(var(--accent-ink) / <alpha-value>)',
 
         sev: {
-          low:      'var(--severity-low)',
-          medium:   'var(--severity-medium)',
-          high:     'var(--severity-high)',
-          critical: 'var(--severity-critical)',
+          low:      'rgb(var(--severity-low) / <alpha-value>)',
+          medium:   'rgb(var(--severity-medium) / <alpha-value>)',
+          high:     'rgb(var(--severity-high) / <alpha-value>)',
+          critical: 'rgb(var(--severity-critical) / <alpha-value>)',
         },
         state: {
-          pending:  'var(--status-pending)',
-          active:   'var(--status-active)',
-          resolved: 'var(--status-resolved)',
+          pending:  'rgb(var(--status-pending) / <alpha-value>)',
+          active:   'rgb(var(--status-active) / <alpha-value>)',
+          resolved: 'rgb(var(--status-resolved) / <alpha-value>)',
         },
 
-        grid: 'var(--chart-grid)',
-        axis: 'var(--chart-axis)',
+        grid: 'rgb(var(--chart-grid) / <alpha-value>)',
+        axis: 'rgb(var(--chart-axis) / <alpha-value>)',
 
         // Retained so the pre-rebuild views keep rendering; removed in phase 5.
-        'surface-2':      'var(--surface-raised)',
-        'text-primary':   'var(--text-primary)',
-        'text-secondary': 'var(--text-secondary)',
-        'text-muted':     'var(--text-muted)',
-        'accent-fg':      'var(--accent-ink)',
+        'surface-2':      'rgb(var(--surface-raised) / <alpha-value>)',
+        'text-primary':   'rgb(var(--text-primary) / <alpha-value>)',
+        'text-secondary': 'rgb(var(--text-secondary) / <alpha-value>)',
+        'text-muted':     'rgb(var(--text-muted) / <alpha-value>)',
+        'accent-fg':      'rgb(var(--accent-ink) / <alpha-value>)',
       },
       // Tightened for scanning density: a 28px row must hold a severity chip,
       // a timestamp and two lines of nothing-clipped text.

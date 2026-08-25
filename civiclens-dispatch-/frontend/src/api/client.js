@@ -12,6 +12,17 @@
 // Uses environment variable if set, otherwise defaults to localhost:8000
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
+// FastAPI puts the human-readable cause in `detail`. Reading it here means an
+// upload failure can tell the reporter what actually went wrong instead of a
+// bare status code.
+async function errorFrom(response, fallbackPrefix) {
+  let detail
+  try {
+    detail = (await response.json())?.detail
+  } catch { /* body wasn't JSON */ }
+  return new Error(detail || `${fallbackPrefix}: HTTP ${response.status}`)
+}
+
 // ── SHARED REQUEST HELPER ────────────────────────────────
 // All API functions call this helper.
 // It handles URL construction, auth headers, error checking, and JSON parsing.
@@ -137,7 +148,7 @@ export async function uploadAudio(incidentId, audioFile) {
     `${API_BASE_URL}/incidents/${incidentId}/audio`,
     { method: 'POST', body: formData, headers }
   )
-  if (!response.ok) throw new Error(`Audio upload failed: HTTP ${response.status}`)
+  if (!response.ok) throw await errorFrom(response, 'Audio upload failed')
   return response.json()
 }
 
@@ -154,7 +165,7 @@ export async function uploadImage(incidentId, imageFile) {
     `${API_BASE_URL}/incidents/${incidentId}/image`,
     { method: 'POST', body: formData, headers }
   )
-  if (!response.ok) throw new Error(`Image upload failed: HTTP ${response.status}`)
+  if (!response.ok) throw await errorFrom(response, 'Image upload failed')
   return response.json()
 }
 

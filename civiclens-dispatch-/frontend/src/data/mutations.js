@@ -63,31 +63,59 @@ export function useReprocessIncident() {
   })
 }
 
-// Attachments are part of creating an incident, so they belong inside the
-// mutation: the cache is then invalidated once, after the last upload, rather
-// than showing a row that briefly claims to have no audio.
-//
-// Upload failures are logged and swallowed to preserve the existing behaviour —
-// the incident itself is already saved and losing it would be worse. Surfacing
-// them properly is a phase 5 concern.
+// An attachment failing is not the same as the report failing, and the two
+// must not be reported as one outcome. The incident is already saved by this
+// point; losing it because a photo did not upload would be worse. So each
+// upload is attempted independently and its failure is returned rather than
+// thrown, letting the caller say what actually happened.
+async function uploadAttachments(incidentId, { audioFile, imageFile }) {
+  const failures = []
+  if (audioFile) {
+    try {
+      await uploadAudio(incidentId, audioFile)
+    } catch (err) {
+      failures.push({ kind: 'audio', name: audioFile.name, message: err.message })
+    }
+  }
+  if (imageFile) {
+    try {
+      await uploadImage(incidentId, imageFile)
+    } catch (err) {
+      failures.push({ kind: 'photo', name: imageFile.name, message: err.message })
+    }
+  }
+  return failures
+}
+
+// Attachments belong inside the mutation so the cache is invalidated once,
+// after the last upload, rather than showing a row that briefly claims to have
+// no audio. Resolves to the incident plus whatever failed to attach.
 export function useCreateIncident() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async ({ data, audioFile, imageFile }) => {
       const incident = await createIncident(data)
-      if (audioFile) {
-        try { await uploadAudio(incident.id, audioFile) }
-        catch (err) { console.error('Audio upload failed:', err) }
-      }
-      if (imageFile) {
-        try { await uploadImage(incident.id, imageFile) }
-        catch (err) { console.error('Image upload failed:', err) }
-      }
-      return incident
+      const failures = await uploadAttachments(incident.id, { audioFile, imageFile })
+      return { incident, failures }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['incidents'] })
       queryClient.invalidateQueries({ queryKey: keys.stats })
+    },
+  })
+}
+
+// Retries only the attachments that failed, against the incident that already
+// exists. Without this the only way to attach the file would be to file the
+// report a second time, and duplicate incidents cost dispatcher attention at
+// exactly the moment it is scarcest.
+export function useRetryAttachments() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ incidentId, audioFile, imageFile }) =>
+      uploadAttachments(incidentId, { audioFile, imageFile }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['incidents'] })
     },
   })
 }
