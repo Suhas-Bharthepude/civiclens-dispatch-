@@ -1,9 +1,13 @@
 import { useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X } from 'lucide-react'
+
 import { cn } from '../../lib/cn'
+import { useFocusTrap } from '../../hooks/useFocusTrap'
 
 export function SlideOver({ open, onClose, title, children }) {
+  const trapRef = useFocusTrap(open)
+
   useEffect(() => {
     const handler = (e) => { if (e.key === 'Escape') onClose() }
     if (open) document.addEventListener('keydown', handler)
@@ -23,11 +27,16 @@ export function SlideOver({ open, onClose, title, children }) {
             transition={{ duration: 0.18 }}
             className="fixed inset-0 z-40 bg-black/70 backdrop-blur-[2px]"
             onClick={onClose}
+            aria-hidden="true"
           />
 
           {/* Panel */}
           <motion.div
             key="panel"
+            ref={trapRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label={title}
             initial={{ x: '100%', opacity: 0.5 }}
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: '100%', opacity: 0 }}
@@ -41,11 +50,11 @@ export function SlideOver({ open, onClose, title, children }) {
             )}
           >
             {/* Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-border flex-shrink-0 bg-surface-2/30">
-              <h2 className="text-heading text-text-primary">{title}</h2>
+            <div className="flex items-center justify-between px-6 py-4 border-b border-border flex-shrink-0 bg-raised/30">
+              <h2 className="text-heading text-ink">{title}</h2>
               <button
                 onClick={onClose}
-                className="p-1.5 rounded-lg text-text-muted hover:text-text-primary hover:bg-surface-2 transition-colors focus:outline-none"
+                className="p-1.5 rounded text-ink-muted hover:text-ink hover:bg-raised transition-colors focus:outline-none"
                 aria-label="Close"
               >
                 <X size={16} />

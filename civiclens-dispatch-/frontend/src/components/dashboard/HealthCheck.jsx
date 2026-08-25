@@ -11,7 +11,7 @@ const HealthCheck = () => {
   return (
     <span className="flex items-center gap-1.5">
       <StatusDot variant={dot} size="sm" />
-      <span className="text-caption text-text-muted">{label}</span>
+      <span className="text-caption text-ink-muted">{label}</span>
     </span>
   )
 }

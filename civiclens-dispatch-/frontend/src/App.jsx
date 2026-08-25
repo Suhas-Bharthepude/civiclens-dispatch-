@@ -1,28 +1,20 @@
-import { useState, useEffect } from 'react'
-import { Activity, BarChart3, Plus, LogOut, Siren } from 'lucide-react'
+import { useState, useEffect, useCallback } from 'react'
+import { Plus } from 'lucide-react'
 
 import useToast from './hooks/useToast'
 import { useStreamConnected } from './data/streamContext'
 
-import HealthCheck from './components/dashboard/HealthCheck'
 import { IncidentList } from './components/incidents/IncidentList'
 import { IncidentCounts } from './components/incidents/IncidentCounts'
 import { DetailPanel } from './components/incidents/detail/DetailPanel'
 import SubmitIncidentForm from './components/forms/SubmitIncidentForm'
 import ToastContainer from './components/shared/ToastContainer'
-import AIStatusIndicator from './components/dashboard/AIStatusIndicator'
 import AnalyticsView from './components/analytics/AnalyticsView'
-import { Tabs } from './components/ui/Tabs'
 import { SlideOver } from './components/ui/SlideOver'
 import { Button } from './components/ui/Button'
-import { StatusDot } from './components/ui/StatusDot'
+import { AppHeader } from './components/shell/AppHeader'
 import { useAuth } from './context/authContext'
 import LoginPage from './pages/LoginPage'
-
-const VIEW_TABS = [
-  { id: 'live', label: 'Live Feed', icon: Activity },
-  { id: 'analytics', label: 'Analytics', icon: BarChart3 },
-]
 
 function Console({ user, logout }) {
   const [selectedId, setSelectedId] = useState(null)
@@ -32,13 +24,24 @@ function Console({ user, logout }) {
   const { toasts, showToast, removeToast } = useToast()
   const wsConnected = useStreamConnected()
 
+  // Closing the panel used to drop focus on <body>, so the next Tab restarted
+  // from the top of the page. Focus goes back to the row the list was resting
+  // on — the roving tabindex marks it — but only on an explicit close, so
+  // arrowing through the list does not yank focus around.
+  const closeDetail = useCallback(() => {
+    setSelectedId(null)
+    requestAnimationFrame(() => {
+      document.querySelector('[role="grid"] tr[tabindex="0"]')?.focus()
+    })
+  }, [])
+
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === 'Escape' && selectedId) setSelectedId(null)
+      if (e.key === 'Escape' && selectedId) closeDetail()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [selectedId])
+  }, [selectedId, closeDetail])
 
   useEffect(() => {
     document.title = activeView === 'analytics'
@@ -53,42 +56,13 @@ function Console({ user, logout }) {
 
   return (
     <div className="flex flex-col h-screen bg-background overflow-hidden">
-      <header className="flex items-center h-14 px-6 border-b border-border bg-surface flex-shrink-0 gap-4">
-        <div className="flex items-center gap-2.5 flex-shrink-0 min-w-0">
-          <div className="w-7 h-7 rounded-lg bg-accent flex items-center justify-center flex-shrink-0">
-            <Siren size={14} className="text-accent-fg" />
-          </div>
-          <span className="text-body font-semibold text-text-primary whitespace-nowrap">CivicLens Dispatch</span>
-        </div>
-
-        <div className="flex-1 flex justify-center">
-          <Tabs tabs={VIEW_TABS} active={activeView} onChange={setActiveView} />
-        </div>
-
-        <div className="flex items-center gap-3 flex-shrink-0">
-          <div className="flex items-center gap-3">
-            <span className="flex items-center gap-1.5">
-              <StatusDot variant={wsConnected ? 'live' : 'idle'} size="sm" />
-              <span className="text-caption text-text-muted">{wsConnected ? 'Live' : 'Polling'}</span>
-            </span>
-            <span className="w-px h-3 bg-border" />
-            <AIStatusIndicator />
-            <span className="w-px h-3 bg-border" />
-            <HealthCheck />
-          </div>
-
-          <span className="w-px h-4 bg-border" />
-          <span className="text-caption text-text-muted">{user.username}</span>
-
-          <button
-            onClick={logout}
-            title="Sign out"
-            className="p-1.5 rounded-lg text-text-muted hover:text-text-primary hover:bg-surface-2 transition-colors focus:outline-none"
-          >
-            <LogOut size={14} />
-          </button>
-        </div>
-      </header>
+      <AppHeader
+        activeView={activeView}
+        onViewChange={setActiveView}
+        wsConnected={wsConnected}
+        user={user}
+        onLogout={logout}
+      />
 
       {activeView === 'analytics' ? (
         <div className="flex-1 overflow-auto p-6">
@@ -118,8 +92,8 @@ function Console({ user, logout }) {
             <div className="col-span-5 overflow-hidden min-h-0">
               <DetailPanel
                 incidentId={selectedId}
-                onClose={() => setSelectedId(null)}
-                onDeleted={() => setSelectedId(null)}
+                onClose={closeDetail}
+                onDeleted={closeDetail}
                 userRole={user.role}
                 showToast={showToast}
               />

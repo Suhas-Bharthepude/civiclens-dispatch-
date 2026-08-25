@@ -1,57 +1,44 @@
 import { useEffect } from 'react'
-import { CheckCircle2, AlertCircle, AlertTriangle, Info, X } from 'lucide-react'
+import { CircleCheck, TriangleAlert, Info, X } from 'lucide-react'
+
 import { cn } from '../../lib/cn'
 
+// Toasts sit on the same colour language as the rest of the console: success
+// is the resolved green, error the high-severity red, warning the medium
+// amber. The surface stays opaque so a toast is readable over the incident
+// list rather than tinting it.
 const VARIANTS = {
-  success: {
-    icon: CheckCircle2,
-    classes: 'border-emerald-700/60 bg-emerald-950/90 text-emerald-300',
-    dot: 'bg-emerald-400',
-  },
-  error: {
-    icon: AlertCircle,
-    classes: 'border-red-700/60 bg-red-950/90 text-red-300',
-    dot: 'bg-red-400',
-  },
-  warning: {
-    icon: AlertTriangle,
-    classes: 'border-amber-700/60 bg-amber-950/90 text-amber-300',
-    dot: 'bg-amber-400',
-  },
-  info: {
-    icon: Info,
-    classes: 'border-blue-700/60 bg-blue-950/90 text-blue-300',
-    dot: 'bg-blue-400',
-  },
+  success: { icon: CircleCheck, tone: 'border-state-resolved/50 text-state-resolved' },
+  error: { icon: TriangleAlert, tone: 'border-sev-high/50 text-sev-high' },
+  warning: { icon: TriangleAlert, tone: 'border-sev-medium/50 text-sev-medium' },
+  info: { icon: Info, tone: 'border-state-active/50 text-state-active' },
 }
 
 function Toast({ message, type = 'info', duration = 5000, onClose }) {
   useEffect(() => {
     if (!onClose || !duration) return
-    const t = setTimeout(onClose, duration)
-    return () => clearTimeout(t)
+    const timer = setTimeout(onClose, duration)
+    return () => clearTimeout(timer)
   }, [duration, onClose])
 
-  const { icon: Icon, classes } = VARIANTS[type] ?? VARIANTS.info
+  const { icon: Icon, tone } = VARIANTS[type] ?? VARIANTS.info
 
   return (
     <div
       className={cn(
-        'flex items-start gap-3 px-4 py-3 rounded-xl border',
-        'min-w-[300px] max-w-sm',
-        'shadow-[0_8px_32px_rgba(0,0,0,0.6)] backdrop-blur-sm',
-        'animate-toast-in',
-        classes,
+        'flex items-start gap-2.5 px-3 py-2.5 rounded border bg-surface',
+        'min-w-[280px] max-w-sm shadow-lg animate-toast-in',
+        tone,
       )}
-      role="alert"
+      role="status"
     >
-      <Icon size={15} className="flex-shrink-0 mt-0.5" />
-      <span className="flex-1 text-body">{message}</span>
+      <Icon size={15} className="shrink-0 mt-0.5" aria-hidden="true" />
+      <span className="flex-1 text-body text-ink">{message}</span>
       {onClose && (
         <button
           onClick={onClose}
-          className="flex-shrink-0 opacity-50 hover:opacity-100 transition-opacity focus:outline-none"
-          aria-label="Dismiss"
+          className="shrink-0 text-ink-muted hover:text-ink transition-colors"
+          aria-label="Dismiss notification"
         >
           <X size={13} />
         </button>

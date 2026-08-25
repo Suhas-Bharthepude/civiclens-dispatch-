@@ -5,17 +5,12 @@ export default {
     './src/**/*.{js,jsx}',
   ],
   theme: {
-    // Collapsed to a single 4px radius. The old scale had five values in play
-    // (rounded, -md, -lg, -xl, -full) with no rule for choosing between them.
-    // The legacy names are aliased rather than removed so existing markup keeps
-    // rendering while the views are rebuilt.
+    // A single 4px radius. The old scale had five values in play with no rule
+    // for choosing between them.
     borderRadius: {
       none: '0',
       sm: '2px',
       DEFAULT: '4px',
-      md: '4px',
-      lg: '4px',
-      xl: '4px',
       full: '9999px',
     },
     extend: {
@@ -54,13 +49,6 @@ export default {
 
         grid: 'rgb(var(--chart-grid) / <alpha-value>)',
         axis: 'rgb(var(--chart-axis) / <alpha-value>)',
-
-        // Retained so the pre-rebuild views keep rendering; removed in phase 5.
-        'surface-2':      'rgb(var(--surface-raised) / <alpha-value>)',
-        'text-primary':   'rgb(var(--text-primary) / <alpha-value>)',
-        'text-secondary': 'rgb(var(--text-secondary) / <alpha-value>)',
-        'text-muted':     'rgb(var(--text-muted) / <alpha-value>)',
-        'accent-fg':      'rgb(var(--accent-ink) / <alpha-value>)',
       },
       // Tightened for scanning density: a 28px row must hold a severity chip,
       // a timestamp and two lines of nothing-clipped text.

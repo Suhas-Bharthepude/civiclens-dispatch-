@@ -84,6 +84,9 @@ const LoginPage = () => {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 autoComplete="username"
+                // The credentials are pre-filled, so landing here with the
+                // field focused means Enter alone signs in.
+                autoFocus
                 disabled={loading}
                 className={INPUT_CLASS}
               />

@@ -1,40 +1,46 @@
 import { SeverityChip, StatusChip } from '../ui/Chip'
 import { cn } from '../../lib/cn'
+import { COLUMNS } from './columns'
 
 // 28px tall so a 1440x900 screen holds ~25 without scrolling. Every cell is
 // single-line and truncates; nothing here may wrap or the density target goes.
-export function IncidentRow({ incident, selected, onSelect }) {
+export function IncidentRow({ incident, selected, active, index, onSelect, onFocusRow }) {
   return (
     <tr
-      onClick={() => onSelect(incident)}
+      role="row"
+      tabIndex={active ? 0 : -1}
       aria-selected={selected}
+      data-row-index={index}
+      onClick={() => onSelect(incident)}
+      onFocus={() => onFocusRow(index)}
       className={cn(
-        'h-7 cursor-pointer border-b border-border/60',
+        'h-7 cursor-pointer border-b border-border/60 outline-none',
+        'focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-accent',
         selected ? 'bg-raised' : 'hover:bg-raised/60',
       )}
     >
-      <td className="pl-2 pr-1 w-[92px]">
+      <td role="gridcell" className={COLUMNS[0].className}>
         <SeverityChip value={incident.severity} />
       </td>
-      <td className="px-1 w-[54px] text-caption tabular-nums text-ink-muted">
+      <td role="gridcell" className={`${COLUMNS[1].className} text-caption tabular-nums text-ink-muted`}>
         {String(incident.id).padStart(4, '0')}
       </td>
-      <td className="px-1 w-[88px] text-caption text-ink-2 capitalize truncate">
+      <td role="gridcell" className={`${COLUMNS[2].className} text-caption text-ink-2 capitalize truncate`}>
         {incident.incident_type || '—'}
       </td>
-      <td className="px-1 text-body text-ink truncate max-w-0">
+      <td role="gridcell" className={`${COLUMNS[3].className} text-body text-ink truncate max-w-0`}>
         {incident.description}
       </td>
-      <td className="px-1 w-[130px] text-caption text-ink-muted truncate">
+      <td role="gridcell" className={`${COLUMNS[4].className} text-caption text-ink-muted truncate`}>
         {incident.location || '—'}
       </td>
-      <td className="px-1 w-[46px] text-caption tabular-nums text-ink-2 text-right">
+      <td role="gridcell" className={`${COLUMNS[5].className} text-caption tabular-nums text-ink-2`}>
         {incident.risk_score != null ? Math.round(incident.risk_score * 100) : '—'}
       </td>
-      <td className="px-1 w-[92px]">
+      <td role="gridcell" className={COLUMNS[6].className}>
         <StatusChip value={incident.status} quiet />
       </td>
-      <td className="pl-1 pr-2 w-[62px] text-caption tabular-nums text-ink-muted text-right">
+      <td role="gridcell" className={`${COLUMNS[7].className} text-caption tabular-nums text-ink-muted`}>
         {relativeTime(incident.created_at)}
       </td>
     </tr>

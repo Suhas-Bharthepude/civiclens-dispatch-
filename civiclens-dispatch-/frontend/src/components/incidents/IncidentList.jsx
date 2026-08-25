@@ -9,18 +9,9 @@ import { Button } from '../ui/Button'
 import useDebounce from '../../hooks/useDebounce'
 import { IncidentFilters } from './IncidentFilters'
 import { IncidentRow } from './IncidentRow'
+import { COLUMNS } from './columns'
+import { useRovingRows } from '../../hooks/useRovingRows'
 import { IncidentEmpty } from './IncidentEmpty'
-
-const COLUMNS = [
-  { label: 'Severity', className: 'pl-2 pr-1 w-[92px]' },
-  { label: 'ID', className: 'px-1 w-[54px]' },
-  { label: 'Type', className: 'px-1 w-[88px]' },
-  { label: 'Description', className: 'px-1' },
-  { label: 'Location', className: 'px-1 w-[130px]' },
-  { label: 'Risk', className: 'px-1 w-[46px] text-right' },
-  { label: 'Status', className: 'px-1 w-[92px]' },
-  { label: 'Age', className: 'pl-1 pr-2 w-[62px] text-right' },
-]
 
 // Severity is ordinal, so it sorts by rank rather than alphabetically — the
 // old comparator put "critical" below "high" because c precedes h.
@@ -55,6 +46,7 @@ export function IncidentList({ onSelectIncident, selectedIncidentId }) {
   }, [incidents, sort, type])
 
   const filtered = Boolean(debouncedSearch) || type !== 'all'
+  const { bodyRef, activeIndex, onKeyDown, setActiveIndex } = useRovingRows(shown, onSelectIncident)
 
   const filters = (
     <IncidentFilters
@@ -99,6 +91,12 @@ export function IncidentList({ onSelectIncident, selectedIncidentId }) {
     <div className="flex flex-col h-full gap-2 overflow-hidden">
       {filters}
 
+      {/* The feed updates itself over the socket, so the count change is the
+          only cue a screen reader gets that something arrived. */}
+      <p className="sr-only" aria-live="polite">
+        {shown.length} incident{shown.length === 1 ? '' : 's'} shown
+      </p>
+
       {shown.length === 0 ? (
         <IncidentEmpty
           search={debouncedSearch}
@@ -108,7 +106,7 @@ export function IncidentList({ onSelectIncident, selectedIncidentId }) {
         />
       ) : (
         <div className="flex-1 overflow-auto min-h-0 border border-border rounded">
-          <table className="w-full table-fixed border-collapse">
+          <table role="grid" aria-label="Incidents" className="w-full table-fixed border-collapse">
             <thead className="sticky top-0 bg-surface z-10">
               <tr className="border-b border-border">
                 {COLUMNS.map((c) => (
@@ -118,13 +116,16 @@ export function IncidentList({ onSelectIncident, selectedIncidentId }) {
                 ))}
               </tr>
             </thead>
-            <tbody>
-              {shown.map((incident) => (
+            <tbody ref={bodyRef} onKeyDown={onKeyDown}>
+              {shown.map((incident, index) => (
                 <IncidentRow
                   key={incident.id}
                   incident={incident}
+                  index={index}
                   selected={incident.id === selectedIncidentId}
+                  active={index === activeIndex}
                   onSelect={onSelectIncident}
+                  onFocusRow={setActiveIndex}
                 />
               ))}
             </tbody>

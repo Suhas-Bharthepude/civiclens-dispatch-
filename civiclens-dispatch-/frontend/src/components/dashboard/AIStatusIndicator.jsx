@@ -23,7 +23,7 @@ function AIStatusIndicator() {
       title={`${modelsReady}/${modelsTotal} AI models responding`}
     >
       <StatusDot variant={cfg.dot} size="sm" />
-      <span className="text-caption text-text-muted">
+      <span className="text-caption text-ink-muted">
         {cfg.label} {status !== 'checking' ? `${modelsReady}/${modelsTotal}` : '…'}
       </span>
     </span>
