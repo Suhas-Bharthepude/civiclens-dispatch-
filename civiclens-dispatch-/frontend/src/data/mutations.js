@@ -29,11 +29,18 @@ export function useUpdateStatus() {
       patchLists(queryClient, (list) =>
         list.map((i) => (i.id === id ? { ...i, status } : i)),
       )
-      return { previous }
+      const previousDetail = queryClient.getQueryData(keys.incident(id))
+      if (previousDetail) {
+        queryClient.setQueryData(keys.incident(id), { ...previousDetail, status })
+      }
+      return { previous, previousDetail, id }
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: keys.stats }),
     onError: (_err, _vars, context) => {
       context?.previous?.forEach(([key, list]) => queryClient.setQueryData(key, list))
+      if (context?.previousDetail) {
+        queryClient.setQueryData(keys.incident(context.id), context.previousDetail)
+      }
     },
   })
 }

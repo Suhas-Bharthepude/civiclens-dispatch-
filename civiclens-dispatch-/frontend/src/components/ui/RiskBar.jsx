@@ -1,9 +1,12 @@
 import { cn } from '../../lib/cn'
 
+// Risk escalates the same way severity does, so it reads from the same scale
+// instead of a private red/amber/green. Low risk is the neutral step, not
+// green — green means resolved everywhere else in the console.
 function barColor(score) {
-  if (score >= 60) return { bar: 'bg-red-500',     text: 'text-red-400'     }
-  if (score >= 30) return { bar: 'bg-amber-500',   text: 'text-amber-400'   }
-  return               { bar: 'bg-emerald-500', text: 'text-emerald-400' }
+  if (score >= 60) return { bar: 'bg-sev-high', text: 'text-sev-high' }
+  if (score >= 30) return { bar: 'bg-sev-medium', text: 'text-sev-medium' }
+  return { bar: 'bg-sev-low', text: 'text-sev-low' }
 }
 
 export function RiskBar({ score, className }) {
@@ -19,7 +22,7 @@ export function RiskBar({ score, className }) {
       </div>
       <span className={cn('font-mono text-caption tabular-nums font-semibold', colors.text)}>
         {pct}
-        <span className="text-text-muted font-normal">/100</span>
+        <span className="text-ink-muted font-normal">/100</span>
       </span>
     </div>
   )

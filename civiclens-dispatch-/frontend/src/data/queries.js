@@ -1,8 +1,9 @@
-import { useQuery, useQueries } from '@tanstack/react-query'
+import { useQuery, useQueries, useQueryClient } from '@tanstack/react-query'
 
 import {
   checkHealth,
   getIncidents,
+  getIncident,
   getStats,
   getAIStatus,
   getAnalyticsSummary,
@@ -26,6 +27,34 @@ export function useIncidents(search = '') {
     refetchInterval: live ? false : INCIDENT_FALLBACK_INTERVAL,
     placeholderData: (prev) => prev,
   })
+}
+
+// The list row carries only the columns the list query returned, so the panel
+// used to render whatever subset that happened to be. This fetches the whole
+// incident, but paints immediately from the row already in the list cache so
+// selecting still feels instant; the fetch then reconciles in place.
+export function useIncident(id) {
+  const queryClient = useQueryClient()
+
+  const cached = () => {
+    for (const [, list] of queryClient.getQueriesData({ queryKey: ['incidents'] })) {
+      const hit = Array.isArray(list) && list.find((i) => i.id === id)
+      if (hit) return hit
+    }
+    return undefined
+  }
+
+  const query = useQuery({
+    queryKey: keys.incident(id),
+    queryFn: () => getIncident(id),
+    enabled: id != null,
+    placeholderData: cached,
+  })
+
+  // placeholderData is dropped the moment the query settles into an error, so
+  // a failed detail fetch would blank a panel the list could still populate.
+  // Falling back to the row keeps the panel usable and its actions live.
+  return { ...query, data: query.data ?? cached() }
 }
 
 // Counts come from GET /incidents/stats, which aggregates in SQL. They used to

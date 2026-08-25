@@ -13,12 +13,12 @@
 //   import { useAuth } from './context/AuthContext'
 //   const { user, token, login, logout } = useAuth()
 
-import { createContext, useContext, useState, useCallback } from 'react'
+import { useState, useCallback } from 'react'
+
 import { loginUser } from '../api/client'
+import { AuthContext } from './authContext'
 
 
-// Create the context — null default forces every consumer to be inside AuthProvider
-const AuthContext = createContext(null)
 
 
 // ── PROVIDER ──────────────────────────────────────────────
@@ -73,14 +73,4 @@ export function AuthProvider({ children }) {
       {children}
     </AuthContext.Provider>
   )
-}
-
-
-// ── HOOK ──────────────────────────────────────────────────
-// Components call useAuth() instead of useContext(AuthContext) directly.
-// The guard ensures a clear error message if someone forgets AuthProvider.
-export function useAuth() {
-  const ctx = useContext(AuthContext)
-  if (!ctx) throw new Error('useAuth must be called inside <AuthProvider>')
-  return ctx
 }

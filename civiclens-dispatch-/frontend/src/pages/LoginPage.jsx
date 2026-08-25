@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Siren, AlertTriangle, Loader2 } from 'lucide-react'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/authContext'
 import { cn } from '../lib/cn'
 
 const INPUT_CLASS = cn(

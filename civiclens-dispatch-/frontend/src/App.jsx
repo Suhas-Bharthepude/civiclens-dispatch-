@@ -2,13 +2,12 @@ import { useState, useEffect } from 'react'
 import { Activity, BarChart3, Plus, LogOut, Siren } from 'lucide-react'
 
 import useToast from './hooks/useToast'
-import { useIncidents } from './data/queries'
 import { useStreamConnected } from './data/streamContext'
 
 import HealthCheck from './components/dashboard/HealthCheck'
 import { IncidentList } from './components/incidents/IncidentList'
 import { IncidentCounts } from './components/incidents/IncidentCounts'
-import IncidentDetail from './components/dashboard/IncidentDetail'
+import { DetailPanel } from './components/incidents/detail/DetailPanel'
 import SubmitIncidentForm from './components/forms/SubmitIncidentForm'
 import ToastContainer from './components/shared/ToastContainer'
 import AIStatusIndicator from './components/dashboard/AIStatusIndicator'
@@ -17,7 +16,7 @@ import { Tabs } from './components/ui/Tabs'
 import { SlideOver } from './components/ui/SlideOver'
 import { Button } from './components/ui/Button'
 import { StatusDot } from './components/ui/StatusDot'
-import { useAuth } from './context/AuthContext'
+import { useAuth } from './context/authContext'
 import LoginPage from './pages/LoginPage'
 
 const VIEW_TABS = [
@@ -32,12 +31,6 @@ function Console({ user, logout }) {
 
   const { toasts, showToast, removeToast } = useToast()
   const wsConnected = useStreamConnected()
-
-  // Read the selection back out of the cache rather than holding a copy of the
-  // row. A status change repaints the cache, and the panel follows it; the old
-  // copy had to be patched by hand through a callback.
-  const { data: incidents = [] } = useIncidents('')
-  const selectedIncident = incidents.find((i) => i.id === selectedId) ?? null
 
   useEffect(() => {
     const onKey = (e) => {
@@ -123,8 +116,8 @@ function Console({ user, logout }) {
             </div>
 
             <div className="col-span-5 overflow-hidden min-h-0">
-              <IncidentDetail
-                incident={selectedIncident}
+              <DetailPanel
+                incidentId={selectedId}
                 onClose={() => setSelectedId(null)}
                 onDeleted={() => setSelectedId(null)}
                 userRole={user.role}
