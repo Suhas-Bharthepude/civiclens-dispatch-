@@ -27,16 +27,19 @@ from sqlalchemy import create_engine
 
 
 # ── SEED DATA ─────────────────────────────────────────────
-# Credentials are intentionally obvious — change before any real deployment
+# Credentials are intentionally obvious — change before any real deployment.
+# These must match the deployed demo database, which both accounts use
+# demo1234 for; the login form pre-fills it. Changing one without the other
+# locks visitors out of the public demo.
 SEED_USERS = [
     {
         "username": "admin",
-        "password": "admin123",
+        "password": "demo1234",
         "role":     "admin",
     },
     {
         "username": "dispatcher",
-        "password": "dispatch123",
+        "password": "demo1234",
         "role":     "dispatcher",
     },
 ]
@@ -95,8 +98,8 @@ async def seed():
             )
 
         print("\n🔑 Seed complete. Login credentials:")
-        print("   admin      / admin123    → role: admin")
-        print("   dispatcher / dispatch123 → role: dispatcher")
+        print("   admin      / demo1234 → role: admin")
+        print("   dispatcher / demo1234 → role: dispatcher")
         print("\n⚠️  Change these passwords before exposing to a network!")
 
     finally:

@@ -16,8 +16,8 @@ CivicLens Dispatch is fully built and deployed.
 - Monitoring: UptimeRobot keeps backend alive with 5-min pings
 
 ### Credentials
-- admin / admin123
-- dispatcher / dispatch123
+- admin / demo1234
+- dispatcher / demo1234
 
 ### Key deployment fixes applied
 - Python 3.11.9 pinned via `.python-version` (Render defaulted to 3.14 which broke asyncpg)

@@ -14,8 +14,8 @@
 | Monitoring | UptimeRobot (5-min ping) | Active |
 
 **Login credentials:**
-- `admin` / `admin123` → role: admin
-- `dispatcher` / `dispatch123` → role: dispatcher
+- `admin` / `demo1234` → role: admin
+- `dispatcher` / `demo1234` → role: dispatcher
 
 ---
 

@@ -9,9 +9,10 @@
 **Try it now:** [https://civiclens-dispatch.vercel.app](https://civiclens-dispatch.vercel.app)
 
 **Demo credentials:**
-| Username | Password |
-|----------|----------|
-| `dispatcher` | `dispatch123` |
+| Username | Password | Role |
+|----------|----------|------|
+| `dispatcher` | `demo1234` | Triage, update and resolve incidents |
+| `admin` | `demo1234` | Everything above, plus delete |
 
 > First load may take 30–60 seconds — the backend runs on Render's free tier and wakes from sleep on the first request. UptimeRobot pings every 5 minutes to keep it warm during active use.
 
