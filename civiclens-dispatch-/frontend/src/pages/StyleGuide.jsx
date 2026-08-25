@@ -2,10 +2,6 @@ import { SEVERITY_ORDER, STATUS_ORDER } from '../lib/severity'
 import { SeverityChip, StatusChip, SeverityDot } from '../components/ui/Chip'
 import { Button } from '../components/ui/Button'
 
-/* Reachable at ?styleguide. Kept in the app rather than in a separate tool so
-   the primitives are always reviewed on the surfaces they actually render on.
-   The grayscale column is the point: severity has to survive losing its hue. */
-
 function Row({ label, children }) {
   return (
     <div className="flex items-center gap-4 py-2 border-b border-border">

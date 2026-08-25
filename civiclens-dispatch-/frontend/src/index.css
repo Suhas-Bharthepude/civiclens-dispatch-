@@ -22,7 +22,7 @@
   --text-secondary:    #94a3b8;
   --text-muted:        #8496ad;
 
-  --accent:            #dbe4f0;
+  --accent:            #c4b5fd;
   --accent-ink:        #080c17;
 
   --severity-low:      #8c8f99;
@@ -75,7 +75,7 @@
   }
 
   ::selection {
-    background: rgb(219 228 240 / 0.22);
+    background: rgb(196 181 253 / 0.22);
     color: var(--text-primary);
   }
 }
