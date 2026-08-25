@@ -39,6 +39,14 @@
   --status-active:     47 149 245;     /* #2f95f5 */
   --status-resolved:   53 192 138;     /* #35c08a */
 
+  /* Charts fill every mark, so `critical` cannot separate from `high` by the
+     fill inversion the chips use. `high` takes a deeper step of the same red
+     instead — an ordinal ramp, not a new hue: 1 degree of hue spread, monotone
+     lightness, 3.86:1 on the surface. Stepping `high` down rather than
+     `critical` up keeps critical the same red as its chip, and keeps the more
+     urgent level the more saturated one. */
+  --severity-high-mark: 217 48 77;     /* #d9304d */
+
   --chart-grid:        28 39 64;       /* #1c2740 */
   --chart-axis:        46 61 87;       /* #2e3d57 */
 }
