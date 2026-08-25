@@ -31,6 +31,7 @@ export function useUpdateStatus() {
       )
       return { previous }
     },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: keys.stats }),
     onError: (_err, _vars, context) => {
       context?.previous?.forEach(([key, list]) => queryClient.setQueryData(key, list))
     },
@@ -44,6 +45,7 @@ export function useDeleteIncident() {
     onSuccess: (_data, id) => {
       patchLists(queryClient, (list) => list.filter((i) => i.id !== id))
       queryClient.removeQueries({ queryKey: keys.incident(id) })
+      queryClient.invalidateQueries({ queryKey: keys.stats })
     },
   })
 }
@@ -78,6 +80,7 @@ export function useCreateIncident() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['incidents'] })
+      queryClient.invalidateQueries({ queryKey: keys.stats })
     },
   })
 }

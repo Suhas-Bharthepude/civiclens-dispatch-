@@ -5,6 +5,7 @@
 export const keys = {
   incidents: (search = '') => ['incidents', search],
   incident: (id) => ['incident', id],
+  stats: ['stats'],
   health: ['health'],
   aiStatus: ['ai-status'],
   analytics: ['analytics'],

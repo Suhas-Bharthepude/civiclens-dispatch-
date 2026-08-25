@@ -3,6 +3,7 @@ import { useQuery, useQueries } from '@tanstack/react-query'
 import {
   checkHealth,
   getIncidents,
+  getStats,
   getAIStatus,
   getAnalyticsSummary,
   getTimeseries,
@@ -24,6 +25,15 @@ export function useIncidents(search = '') {
     queryFn: () => getIncidents(search.trim() ? { search: search.trim() } : {}),
     refetchInterval: live ? false : INCIDENT_FALLBACK_INTERVAL,
     placeholderData: (prev) => prev,
+  })
+}
+
+// Counts come from GET /incidents/stats, which aggregates in SQL. They used to
+// be recomputed in the browser from a second full copy of the incident list.
+export function useStats() {
+  return useQuery({
+    queryKey: keys.stats,
+    queryFn: getStats,
   })
 }
 

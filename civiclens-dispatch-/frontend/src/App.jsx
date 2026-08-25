@@ -6,11 +6,11 @@ import { useIncidents } from './data/queries'
 import { useStreamConnected } from './data/streamContext'
 
 import HealthCheck from './components/dashboard/HealthCheck'
-import IncidentsList from './components/dashboard/IncidentsList'
+import { IncidentList } from './components/incidents/IncidentList'
+import { IncidentCounts } from './components/incidents/IncidentCounts'
 import IncidentDetail from './components/dashboard/IncidentDetail'
 import SubmitIncidentForm from './components/forms/SubmitIncidentForm'
 import ToastContainer from './components/shared/ToastContainer'
-import StatsBar from './components/dashboard/StatsBar'
 import AIStatusIndicator from './components/dashboard/AIStatusIndicator'
 import AnalyticsView from './components/analytics/AnalyticsView'
 import { Tabs } from './components/ui/Tabs'
@@ -102,19 +102,20 @@ function Console({ user, logout }) {
           <AnalyticsView />
         </div>
       ) : (
-        <div className="flex-1 flex flex-col overflow-hidden p-6 gap-4">
-          <StatsBar />
-
+        <div className="flex-1 flex flex-col overflow-hidden px-6 py-4 gap-3">
           <div className="flex-1 grid grid-cols-12 gap-4 overflow-hidden min-h-0">
             <div className="col-span-7 flex flex-col overflow-hidden min-h-0">
-              <div className="flex items-center justify-between mb-3 flex-shrink-0">
-                <h2 className="text-heading text-text-primary">Incidents</h2>
+              <div className="flex items-center justify-between mb-2 flex-shrink-0 h-7">
+                <div className="flex items-baseline gap-4">
+                  <h2 className="text-heading text-ink">Incidents</h2>
+                  <IncidentCounts />
+                </div>
                 <Button variant="primary" size="sm" icon={Plus} onClick={() => setFormOpen(true)}>
                   New Incident
                 </Button>
               </div>
               <div className="flex-1 overflow-hidden min-h-0">
-                <IncidentsList
+                <IncidentList
                   onSelectIncident={(incident) => setSelectedId(incident.id)}
                   selectedIncidentId={selectedId}
                 />

@@ -32,7 +32,11 @@ function applyEvent(queryClient, event) {
   } else if (event.event === 'incident_updated') {
     patchList((list) => list.map((i) => (i.id === incident.id ? incident : i)))
     queryClient.setQueryData(keys.incident(incident.id), incident)
+  } else {
+    return
   }
+
+  queryClient.invalidateQueries({ queryKey: keys.stats })
 }
 
 export function IncidentStreamProvider({ children }) {

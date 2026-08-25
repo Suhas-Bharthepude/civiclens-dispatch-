@@ -1,13 +1,17 @@
 import { severityOf, statusOf } from '../../lib/severity'
 import { cn } from '../../lib/cn'
 
-function Chip({ meta, className }) {
+// `quiet` drops the frame and keeps the glyph and the word. In a list of two
+// dozen rows a bordered chip in every status cell competes with the severity
+// column, and severity is what the eye should land on first.
+function Chip({ meta, quiet, className }) {
   const Icon = meta.icon
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 h-[18px] px-1.5 rounded border text-label uppercase',
-        meta.chip,
+        'inline-flex items-center gap-1 h-[18px] text-label uppercase',
+        quiet ? 'px-0' : 'px-1.5 rounded border',
+        quiet ? meta.quiet : meta.chip,
         className,
       )}
     >
@@ -17,14 +21,12 @@ function Chip({ meta, className }) {
   )
 }
 
-export function SeverityChip({ value, className }) {
-  const meta = severityOf(value)
-  return <Chip meta={meta} className={className} />
+export function SeverityChip({ value, quiet, className }) {
+  return <Chip meta={severityOf(value)} quiet={quiet} className={className} />
 }
 
-export function StatusChip({ value, className }) {
-  const meta = statusOf(value)
-  return <Chip meta={meta} className={className} />
+export function StatusChip({ value, quiet, className }) {
+  return <Chip meta={statusOf(value)} quiet={quiet} className={className} />
 }
 
 // For the list, where a full chip per row would out-shout the incident text.
