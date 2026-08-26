@@ -61,6 +61,12 @@ incidents = Table(
     # Location where the incident occurred
     Column("location", String, nullable=True),
 
+    # Position on the Kestrel Bay map, in the map's own coordinate space
+    # (x 0..1600, y 0..1000, origin top-left) — not latitude/longitude.
+    # Nullable because an incident can be reported without a pinned position.
+    Column("map_x", Float, nullable=True),
+    Column("map_y", Float, nullable=True),
+
     # When the incident was created in the database
     # default=datetime.utcnow sets this automatically on insert
     Column("created_at", DateTime, default=lambda: datetime.now(timezone.utc)),

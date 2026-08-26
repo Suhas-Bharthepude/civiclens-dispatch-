@@ -27,6 +27,7 @@ from app.config import settings, configure_logging, print_startup_summary
 from app.routes.incidents import router as incidents_router
 from app.routes.ai_status import router as ai_status_router
 from app.routes.analytics import router as analytics_router
+from app.routes.places import router as places_router
 # WebSocket router — provides /ws/incidents for real-time browser updates (Day 71)
 from app.routes.ws_routes import router as ws_router
 # Auth router — login, register, /auth/me (Day 72)
@@ -141,6 +142,9 @@ app.include_router(ai_status_router)
 
 # Analytics router — GET /incidents/analytics/* aggregate endpoints
 app.include_router(analytics_router)
+
+# Places router — GET /places (static Kestrel Bay place catalogue for the map)
+app.include_router(places_router)
 
 # WebSocket router — ws://host/ws/incidents for real-time browser updates (Day 71)
 app.include_router(ws_router)

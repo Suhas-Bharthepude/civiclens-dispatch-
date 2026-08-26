@@ -65,6 +65,12 @@ class IncidentCreate(BaseModel):
     # Required — dispatchers need to know where to send responders
     location: str
 
+    # Position on the Kestrel Bay map, in the map's own coordinate space
+    # (x 0..1600, y 0..1000, origin top-left) — not latitude/longitude.
+    # Optional: a report can be filed without pinning it to the map.
+    map_x: Optional[float] = None
+    map_y: Optional[float] = None
+
 
 # ========================================
 # UPDATE MODEL (Input — PATCH /incidents/{id})
@@ -96,6 +102,10 @@ class IncidentUpdate(BaseModel):
     
     # Location can be corrected
     location: Optional[str] = None
+
+    # Map position can be corrected, or added after the fact
+    map_x: Optional[float] = None
+    map_y: Optional[float] = None
     
     # --- AI-generated fields (can be manually overridden by dispatcher) ---
     
@@ -170,6 +180,11 @@ class IncidentResponse(BaseModel):
     
     # Where the incident occurred
     location: Optional[str] = None
+
+    # Position on the Kestrel Bay map (x 0..1600, y 0..1000, origin top-left).
+    # Null for incidents that were never pinned.
+    map_x: Optional[float] = None
+    map_y: Optional[float] = None
     
     # When the incident was created in the database
     # datetime type ensures proper serialization to ISO format in JSON
