@@ -103,23 +103,20 @@ async def create_incident(
             detail={"errors": validation_errors}
         )
 
-    # Build INSERT query with all initial fields
-    # AI fields start as None — the background pipeline fills them in
+    # Values come from the validated model rather than being re-listed here.
+    # Re-listing them meant the schema and this statement had to be kept in
+    # sync by hand, and drift failed silently: map_x and map_y were accepted,
+    # validated, then dropped on insert and stored as NULL.
+    #
+    # This is safe because IncidentCreate declares only the user-settable
+    # fields and ignores anything else, so id, created_at, status and the AI
+    # fields cannot be reached through this splat. The AI columns are nullable
+    # with no default, so omitting them stores NULL exactly as before — the
+    # background pipeline fills them in later.
     insert_query = incidents.insert().values(
-        description=incident_data.description,
-        source=incident_data.source,
-        location=incident_data.location,
-        # Set created_at to current UTC time
+        **incident_data.model_dump(),
+        # Server-controlled — never taken from the request body.
         created_at=func.now(),
-        # All AI fields start as None
-        transcript=None,
-        summary=None,
-        risk_score=None,
-        incident_type=None,
-        severity=None,
-        audio_path=None,
-        image_path=None,
-        # New incidents start as pending — dispatcher changes via status buttons
         status="pending",
     )
 

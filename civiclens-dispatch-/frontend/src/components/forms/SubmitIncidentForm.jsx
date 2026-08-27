@@ -2,34 +2,32 @@ import { useState } from 'react'
 import { Send, RotateCcw, TriangleAlert, X } from 'lucide-react'
 
 import { useCreateIncident, useRetryAttachments } from '../../data/mutations'
+import { useIncidentDraft } from '../../hooks/useIncidentDraft'
 import { Button } from '../ui/Button'
 import { IncidentFields, MIN_DESCRIPTION } from './IncidentFields'
 import { PartialUploadNotice } from './PartialUploadNotice'
-
-const EMPTY = { source: '', description: '', location: '' }
-
-function clearFileInput(id) {
-  const el = document.getElementById(id)
-  if (el) el.value = ''
-}
 
 function SubmitIncidentForm({ onSubmitted }) {
   const create = useCreateIncident()
   const retry = useRetryAttachments()
 
-  const [form, setForm] = useState(EMPTY)
-  const [audioFile, setAudioFile] = useState(null)
-  const [imageFile, setImageFile] = useState(null)
+  const {
+    form, place, pickerKey,
+    audioFile, setAudioFile,
+    imageFile, setImageFile,
+    update, selectPlace, reset, clearFileInput,
+  } = useIncidentDraft()
+
   const [error, setError] = useState(null)
   // Set only when the incident was created but an attachment did not upload.
   const [partial, setPartial] = useState(null)
 
-  const update = (e) => setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }))
-
   function validate() {
     if (!form.source) return 'Please select a report source'
     if (form.description.length < MIN_DESCRIPTION) return `Description must be at least ${MIN_DESCRIPTION} characters`
-    if (!form.location.trim()) return 'Location is required'
+    // Guarding on the coordinates rather than the text: the text can be
+    // anything the user typed, but these are only ever set by choosing.
+    if (form.map_x == null || form.map_y == null) return 'Choose a location from the list'
     return null
   }
 
@@ -62,15 +60,6 @@ function SubmitIncidentForm({ onSubmitted }) {
     else setPartial((prev) => ({ ...prev, failures }))
   }
 
-  function reset() {
-    setForm(EMPTY)
-    setAudioFile(null)
-    setImageFile(null)
-    setError(null)
-    clearFileInput('audio')
-    clearFileInput('image')
-  }
-
   if (partial) {
     return (
       <PartialUploadNotice
@@ -97,7 +86,10 @@ function SubmitIncidentForm({ onSubmitted }) {
 
       <IncidentFields
         form={form}
+        pickerKey={pickerKey}
         onChange={update}
+        place={place}
+        onPlaceSelect={selectPlace}
         audio={{
           file: audioFile,
           onChange: (e) => setAudioFile(e.target.files[0] || null),

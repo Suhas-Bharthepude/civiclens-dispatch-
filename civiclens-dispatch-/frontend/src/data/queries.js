@@ -4,6 +4,7 @@ import {
   checkHealth,
   getIncidents,
   getIncident,
+  getPlaces,
   getStats,
   getAIStatus,
   getAnalyticsSummary,
@@ -55,6 +56,20 @@ export function useIncident(id) {
   // a failed detail fetch would blank a panel the list could still populate.
   // Falling back to the row keeps the panel usable and its actions live.
   return { ...query, data: query.data ?? cached() }
+}
+
+// The place catalogue is static content shipped with the backend, so it is
+// fetched once and never refetched — no polling, no refetch on focus. The
+// response carries coordinate_space alongside the places; both are needed to
+// position anything, since a place's x/y is meaningless without the space it
+// is expressed in.
+export function usePlaces() {
+  return useQuery({
+    queryKey: keys.places,
+    queryFn: getPlaces,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+  })
 }
 
 // Counts come from GET /incidents/stats, which aggregates in SQL. They used to

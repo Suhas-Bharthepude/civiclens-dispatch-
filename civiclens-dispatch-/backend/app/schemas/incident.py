@@ -18,7 +18,7 @@
 
 # Import BaseModel from Pydantic — the base class all our models inherit from
 # BaseModel provides automatic data validation, serialization, and documentation
-from pydantic import BaseModel, field_serializer
+from pydantic import BaseModel, ConfigDict, field_serializer
 
 # Import Optional from typing — used to mark fields that can be None
 # Optional[str] means the field can be a string OR None
@@ -70,6 +70,12 @@ class IncidentCreate(BaseModel):
     # Optional: a report can be filed without pinning it to the map.
     map_x: Optional[float] = None
     map_y: Optional[float] = None
+
+    # Stated rather than left to the default, because create_incident inserts
+    # model_dump() directly: anything this model accepts is written to the
+    # row. Ignoring unknown keys is what stops a client from reaching id,
+    # created_at, status or the AI fields through that splat.
+    model_config = ConfigDict(extra="ignore")
 
 
 # ========================================

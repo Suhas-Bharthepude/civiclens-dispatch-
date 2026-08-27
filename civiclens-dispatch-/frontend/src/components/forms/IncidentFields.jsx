@@ -1,9 +1,10 @@
-import { Mic, Image, MapPin } from 'lucide-react'
+import { Mic, Image } from 'lucide-react'
 
 import { cn } from '../../lib/cn'
 import { FormField } from './FormField'
 import { INPUT_CLASS } from './fieldStyles'
 import { FileDropZone } from './FileDropZone'
+import { PlacePicker, PlaceHint } from './PlacePicker'
 
 const SOURCES = [
   { value: 'citizen', label: 'Citizen' },
@@ -24,7 +25,7 @@ function descriptionHint(length) {
   return `${length} characters`
 }
 
-export function IncidentFields({ form, onChange, audio, image }) {
+export function IncidentFields({ form, onChange, place, onPlaceSelect, pickerKey, audio, image }) {
   const descLen = form.description.length
 
   return (
@@ -49,16 +50,9 @@ export function IncidentFields({ form, onChange, audio, image }) {
         />
       </FormField>
 
-      <FormField
-        id="location"
-        label="Location"
-        required
-        hint={<span className="flex items-center gap-1"><MapPin size={11} aria-hidden="true" />Street address, landmarks, or intersections</span>}
-      >
-        <input
-          type="text" id="location" name="location" value={form.location} onChange={onChange}
-          placeholder="123 Main Street, City, State" required className={INPUT_CLASS}
-        />
+      <FormField id="location" label="Location" required hint={<PlaceHint selected={place} />}>
+        {/* Remounted on reset so the text the picker owns is cleared with it. */}
+        <PlacePicker key={pickerKey} selected={place} onSelect={onPlaceSelect} />
       </FormField>
 
       <FormField id="audio" label="Audio recording">

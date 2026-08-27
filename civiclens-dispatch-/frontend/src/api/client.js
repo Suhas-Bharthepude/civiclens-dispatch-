@@ -59,6 +59,10 @@ export async function getIncidents(filters = {}) {
   return apiRequest(params ? `/incidents?${params}` : '/incidents')
 }
 
+export async function getPlaces() {
+  return apiRequest('/places')
+}
+
 export async function getStats() {
   return apiRequest('/incidents/stats')
 }
