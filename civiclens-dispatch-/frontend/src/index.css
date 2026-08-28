@@ -111,6 +111,39 @@
   animation: fade-in 0.2s ease-out both;
 }
 
+/* Leaflet ships light-themed chrome — a white zoom button and a white tooltip
+   on a near-black map. Its stylesheet is imported from MapView, so the bundler
+   injects it after this file and equal-specificity rules would lose on source
+   order. Every selector below is scoped to .leaflet-container so it wins on
+   specificity rather than on ordering. */
+.leaflet-container .leaflet-bar {
+  border: 1px solid rgb(var(--border));
+  box-shadow: none;
+}
+
+.leaflet-container .leaflet-bar a {
+  background: rgb(var(--surface));
+  color: rgb(var(--text-secondary));
+  border-bottom-color: rgb(var(--border));
+}
+
+.leaflet-container .leaflet-bar a:hover {
+  background: rgb(var(--surface-raised));
+  color: rgb(var(--text-primary));
+}
+
+.leaflet-container .leaflet-tooltip {
+  background: rgb(var(--surface));
+  border: 1px solid rgb(var(--border-strong));
+  color: rgb(var(--text-primary));
+  box-shadow: none;
+  font-size: 0.8125rem;
+  padding: 4px 8px;
+}
+
+.leaflet-container .leaflet-tooltip-top::before { border-top-color: rgb(var(--border-strong)); }
+.leaflet-container .leaflet-tooltip-bottom::before { border-bottom-color: rgb(var(--border-strong)); }
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

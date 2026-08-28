@@ -1,0 +1,253 @@
+<svg viewBox="0 0 1600 1000" xmlns="http://www.w3.org/2000/svg" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Roboto, sans-serif">
+  <!--
+    KESTREL BAY - Metropolitan Dispatch Grid
+    A fictional coastal metro. Coordinate space is the viewBox: x 0..1600, y 0..1000 (SVG y is top-down).
+    The same coordinate space is used by places.json, so a place at (x,y) lands on this map at (x,y).
+    The group id="place-preview" at the bottom is a REVIEW layer showing the 50 spawn points.
+    In the app, hide #place-preview and draw live incident markers at those coordinates instead.
+  -->
+  <defs>
+    <style>
+      :root {
+        --bg:#0a0e13; --land:#0f151d; --land-tint:#16202b; --edge:#24303d;
+        --water:#0b1a24; --water-2:#0d2231; --river:#0c1f2b; --park:#12231a;
+        --road:#2a3745; --road-major:#3d4f61; --rail:#33424f;
+        --dot:#7f95ab; --dot-ring:#0d131b; --ink:#aebdcc; --ink-dim:#6b7d8f;
+        --accent:#c4b5fd; --accent-dim:#8b7fb0;
+      }
+      .zone { fill:var(--land-tint); fill-opacity:.55; stroke:var(--edge); stroke-width:1; stroke-dasharray:3 4; }
+      .park { fill:var(--park); stroke:#1c3327; stroke-width:1; }
+      .road { fill:none; stroke:var(--road); stroke-width:2.2; stroke-linecap:round; }
+      .road-major { fill:none; stroke:var(--road-major); stroke-width:5.5; stroke-linecap:round; stroke-linejoin:round; }
+      .rail { fill:none; stroke:var(--rail); stroke-width:2; stroke-dasharray:2 6; stroke-linecap:round; }
+      .bridge { stroke:var(--road-major); stroke-width:7; stroke-linecap:butt; }
+      .dlabel { fill:var(--ink); font-size:19px; font-weight:600; letter-spacing:4px; text-anchor:middle; opacity:.9; }
+      .wlabel { fill:#3f5f72; font-size:22px; font-style:italic; letter-spacing:6px; text-anchor:middle; }
+      .slabel { fill:#3f5f72; font-size:12px; font-style:italic; letter-spacing:3px; text-anchor:middle; }
+      .plabel { fill:var(--ink-dim); font-size:10.5px; letter-spacing:.3px; }
+      .dot { fill:var(--dot); stroke:var(--dot-ring); stroke-width:1.4; }
+      .dot-key { fill:var(--accent); stroke:var(--dot-ring); stroke-width:1.6; }
+      .chrome { fill:var(--ink-dim); font-size:11px; letter-spacing:2px; font-family:ui-monospace,'SFMono-Regular',Menlo,monospace; }
+      .tick { stroke:var(--edge); stroke-width:1; }
+    </style>
+    <pattern id="grid" width="100" height="100" patternUnits="userSpaceOnUse">
+      <path d="M100 0H0V100" fill="none" stroke="#ffffff" stroke-opacity="0.028" stroke-width="1"/>
+    </pattern>
+    <radialGradient id="vignette" cx="50%" cy="45%" r="75%">
+      <stop offset="60%" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.35"/>
+    </radialGradient>
+    <linearGradient id="waterfill" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0d2231"/>
+      <stop offset="100%" stop-color="#091620"/>
+    </linearGradient>
+  </defs>
+
+  <!-- base -->
+  <rect x="0" y="0" width="1600" height="1000" fill="#0a0e13"/>
+  <rect x="0" y="0" width="1600" height="1000" fill="#0f151d"/>
+  <rect x="0" y="0" width="1600" height="1000" fill="url(#grid)"/>
+
+  <!-- district zones -->
+  <g id="zones">
+    <polygon class="zone" points="90,120 380,120 400,300 300,380 110,360"/>            <!-- Vantage Heights -->
+    <polygon class="zone" points="120,400 380,400 380,660 260,700 110,640"/>            <!-- Fairview -->
+    <polygon class="zone" points="420,170 640,150 660,340 520,400 430,360"/>            <!-- Crownhill -->
+    <polygon class="zone" points="760,110 1000,110 1010,330 840,340 760,270"/>          <!-- Ashgrove -->
+    <polygon class="zone" points="1040,80 1360,70 1370,230 1080,240 1040,180"/>         <!-- Northreach -->
+    <polygon class="zone" points="440,420 680,430 690,620 500,640 440,560"/>            <!-- Ravensworth (green sits inside) -->
+    <polygon class="zone" points="640,560 820,560 830,730 690,740 640,660"/>            <!-- Lantern Quarter -->
+    <polygon class="zone" points="540,760 760,760 780,930 580,940 540,850"/>            <!-- The Flats -->
+    <polygon class="zone" points="900,430 1130,430 1140,650 960,660 900,560"/>          <!-- Meridian -->
+    <polygon class="zone" points="900,660 1110,660 1120,770 940,780 900,720"/>          <!-- Old Cannery Row -->
+  </g>
+
+  <!-- parks / green -->
+  <g id="green">
+    <path class="park" d="M450 440 C540 420 640 440 680 500 C700 560 640 620 560 630 C480 640 440 580 445 520 C447 485 445 460 450 440 Z"/>
+    <ellipse class="park" cx="185" cy="185" rx="90" ry="60"/>
+    <path class="park" d="M470 210 C540 195 610 210 615 250 C618 285 560 305 505 300 C465 296 455 250 470 210 Z"/>
+  </g>
+
+  <!-- water -->
+  <path fill="url(#waterfill)" stroke="#123244" stroke-width="1.5"
+        d="M1600 300 C1470 330 1360 380 1300 470 C1250 555 1160 560 1120 645
+           C1092 705 1140 762 1118 825 C1088 905 985 905 905 962 L905 1000 L1600 1000 Z"/>
+
+  <!-- river Ashwater -->
+  <path fill="none" stroke="#0e2634" stroke-width="46" stroke-linecap="round"
+        d="M700 -20 C724 90 690 180 700 270 C712 360 748 430 720 520 C700 585 742 650 792 720 C848 800 892 850 918 905"/>
+  <path fill="none" stroke="#123a4d" stroke-width="2" stroke-opacity=".5"
+        d="M700 -20 C724 90 690 180 700 270 C712 360 748 430 720 520 C700 585 742 650 792 720 C848 800 892 850 918 905"/>
+
+  <!-- Ironport reclaimed docklands (land over water) + piers -->
+  <g id="ironport">
+    <polygon fill="#121a23" stroke="#24303d" stroke-width="1" points="1150,555 1350,575 1372,675 1320,715 1200,720 1150,660"/>
+    <g stroke="#1a2530" stroke-width="9" stroke-linecap="butt">
+      <line x1="1360" y1="600" x2="1420" y2="596"/>
+      <line x1="1372" y1="650" x2="1436" y2="654"/>
+      <line x1="1350" y1="700" x2="1408" y2="712"/>
+    </g>
+  </g>
+
+  <!-- Sable Island -->
+  <g id="sable">
+    <path fill="#12202b" stroke="#1d3140" stroke-width="1.2"
+          d="M1330 772 C1390 758 1460 772 1482 812 C1494 850 1470 892 1408 902 C1356 910 1320 878 1318 838 C1317 806 1318 782 1330 772 Z"/>
+  </g>
+
+  <!-- arterial grid (texture, on land) -->
+  <g class="road" opacity=".75">
+    <path d="M120 250 H360"/><path d="M150 480 H380"/><path d="M160 560 H370"/>
+    <path d="M470 200 H630"/><path d="M480 300 H620"/>
+    <path d="M780 170 H990"/><path d="M800 260 H980"/>
+    <path d="M1060 130 H1340"/><path d="M1060 190 H1300"/>
+    <path d="M470 470 H660"/><path d="M660 620 H810"/>
+    <path d="M560 800 H760"/>
+    <path d="M930 470 H1110"/><path d="M930 540 H1120"/><path d="M950 610 H1110"/>
+    <path d="M240 130 V360"/><path d="M320 410 V680"/>
+    <path d="M540 180 V390"/><path d="M860 120 V330"/>
+    <path d="M1150 90 V230"/><path d="M1000 440 V650"/><path d="M1060 440 V650"/>
+    <path d="M700 570 V730"/><path d="M640 780 V930"/>
+  </g>
+
+  <!-- highways -->
+  <g id="highways">
+    <path class="road-major" d="M300 780 C500 690 700 640 860 600 C920 585 960 575 990 560"/>   <!-- Airport radial -->
+    <path class="road-major" d="M300 250 C460 330 640 430 820 480 C880 498 930 505 960 512"/>   <!-- NW hills radial -->
+    <path class="road-major" d="M1150 150 C1120 280 1080 380 1040 460 C1024 492 1010 512 1000 530"/> <!-- North corridor -->
+    <path class="road-major" d="M990 560 C1050 640 1120 690 1180 700"/>                            <!-- Harbor spur to Ironport -->
+    <!-- Harbor Loop ring around downtown -->
+    <path class="road-major" opacity=".9" d="M1010 430 C1120 440 1150 520 1130 600 C1108 680 1010 700 930 680 C860 662 850 560 880 490 C905 450 960 428 1010 430 Z"/>
+  </g>
+
+  <!-- rail -->
+  <path class="rail" d="M1150 150 C1110 320 1090 440 1080 540 C1010 555 820 560 700 565 C520 572 380 585 320 620 C290 700 270 750 258 780"/>
+
+  <!-- bridges -->
+  <g id="bridges">
+    <line class="bridge" x1="652" y1="272" x2="754" y2="266"/>   <!-- Ashgrove Bridge -->
+    <line class="bridge" x1="686" y1="522" x2="774" y2="512"/>   <!-- Meridian Bridge -->
+    <line class="bridge" x1="750" y1="712" x2="842" y2="726"/>   <!-- Flats Crossing -->
+    <line class="bridge" x1="1200" y1="700" x2="1332" y2="792"/> <!-- Sable Span -->
+  </g>
+
+  <!-- water + region labels -->
+  <text class="wlabel" x="1350" y="470" transform="rotate(24 1350 470)">KESTREL  BAY</text>
+  <text class="slabel" x="705" y="360" transform="rotate(78 705 360)">ASHWATER  RIVER</text>
+  <text class="slabel" x="1400" y="842">SABLE  I.</text>
+
+  <!-- district labels -->
+  <g id="district-labels">
+    <text class="dlabel" x="235" y="245">VANTAGE HTS</text>
+    <text class="dlabel" x="250" y="535">FAIRVIEW</text>
+    <text class="dlabel" x="535" y="270">CROWNHILL</text>
+    <text class="dlabel" x="880" y="205">ASHGROVE</text>
+    <text class="dlabel" x="1200" y="155">NORTHREACH</text>
+    <text class="dlabel" x="565" y="700" opacity=".72">RAVENSWORTH PK</text>
+    <text class="dlabel" x="730" y="650">LANTERN QTR</text>
+    <text class="dlabel" x="655" y="855">THE FLATS</text>
+    <text class="dlabel" x="1015" y="510">MERIDIAN</text>
+    <text class="dlabel" x="1010" y="720" font-size="15px">OLD CANNERY ROW</text>
+    <text class="dlabel" x="1255" y="640" font-size="15px">IRONPORT</text>
+  </g>
+
+  <!-- =========================================================
+       PREVIEW LAYER - the 50 incident spawn points.
+       Hide this group (#place-preview) in the app and render live
+       incident markers at these coordinates instead.
+       Key landmarks are labeled + violet; the rest are plain dots.
+       ========================================================= -->
+  <g id="place-preview">
+    <!-- Vaughn Field -->
+    <circle class="dot-key" cx="240" cy="800" r="4"/><text class="plabel" x="252" y="797">Vaughn Field Intl</text>
+    <circle class="dot" cx="300" cy="770" r="3.2"/>
+    <circle class="dot" cx="170" cy="860" r="3.2"/>
+    <circle class="dot" cx="360" cy="720" r="3.2"/>
+    <!-- Fairview -->
+    <circle class="dot-key" cx="250" cy="470" r="4"/><text class="plabel" x="262" y="467">Fairview Commons</text>
+    <circle class="dot" cx="180" cy="560" r="3.2"/>
+    <circle class="dot-key" cx="330" cy="540" r="4"/><text class="plabel" x="342" y="537">St. Mercy General</text>
+    <circle class="dot" cx="300" cy="620" r="3.2"/>
+    <circle class="dot" cx="200" cy="440" r="3.2"/>
+    <!-- Vantage Heights -->
+    <circle class="dot" cx="180" cy="180" r="3.2"/>
+    <circle class="dot" cx="300" cy="150" r="3.2"/>
+    <circle class="dot" cx="360" cy="300" r="3.2"/>
+    <circle class="dot" cx="120" cy="320" r="3.2"/>
+    <!-- Crownhill -->
+    <circle class="dot-key" cx="470" cy="230" r="4"/><text class="plabel" x="482" y="227">Botanical Gardens</text>
+    <circle class="dot" cx="560" cy="300" r="3.2"/>
+    <circle class="dot" cx="620" cy="200" r="3.2"/>
+    <circle class="dot" cx="520" cy="350" r="3.2"/>
+    <!-- Ashgrove -->
+    <circle class="dot-key" cx="860" cy="180" r="4"/><text class="plabel" x="872" y="177">Ashgrove University</text>
+    <circle class="dot" cx="930" cy="140" r="3.2"/>
+    <circle class="dot-key" cx="960" cy="260" r="4"/><text class="plabel" x="972" y="257">Ashgrove Stadium</text>
+    <circle class="dot-key" cx="800" cy="250" r="4"/><text class="plabel" x="668" y="253">Univ. Medical</text>
+    <circle class="dot" cx="880" cy="300" r="3.2"/>
+    <!-- Northreach -->
+    <circle class="dot-key" cx="1150" cy="130" r="4"/><text class="plabel" x="1162" y="127">Northgate Terminal</text>
+    <circle class="dot" cx="1280" cy="90" r="3.2"/>
+    <circle class="dot-key" cx="1080" cy="200" r="4"/><text class="plabel" x="948" y="203">Fairgrounds</text>
+    <!-- Ravensworth Park -->
+    <circle class="dot-key" cx="540" cy="500" r="4"/><text class="plabel" x="552" y="497">Great Lawn</text>
+    <circle class="dot" cx="620" cy="560" r="3.2"/>
+    <circle class="dot" cx="470" cy="590" r="3.2"/>
+    <!-- Lantern Quarter -->
+    <circle class="dot-key" cx="720" cy="630" r="4"/><text class="plabel" x="732" y="627">The Strip</text>
+    <circle class="dot" cx="760" cy="680" r="3.2"/>
+    <circle class="dot" cx="680" cy="600" r="3.2"/>
+    <circle class="dot" cx="700" cy="710" r="3.2"/>
+    <!-- The Flats -->
+    <circle class="dot-key" cx="620" cy="820" r="4"/><text class="plabel" x="632" y="817">Flatside Projects</text>
+    <circle class="dot" cx="700" cy="880" r="3.2"/>
+    <circle class="dot" cx="560" cy="860" r="3.2"/>
+    <!-- Meridian -->
+    <circle class="dot" cx="1000" cy="520" r="3.2"/>
+    <circle class="dot-key" cx="1050" cy="470" r="4"/><text class="plabel" x="1062" y="467">City Hall</text>
+    <circle class="dot" cx="960" cy="560" r="3.2"/>
+    <circle class="dot-key" cx="1090" cy="600" r="4"/><text class="plabel" x="1102" y="597">Central Station</text>
+    <circle class="dot" cx="1030" cy="620" r="3.2"/>
+    <circle class="dot-key" cx="940" cy="480" r="4"/><text class="plabel" x="820" y="483">5th Precinct</text>
+    <!-- Old Cannery Row -->
+    <circle class="dot-key" cx="1010" cy="700" r="4"/><text class="plabel" x="878" y="697">Boardwalk</text>
+    <circle class="dot" cx="1080" cy="740" r="3.2"/>
+    <circle class="dot" cx="940" cy="730" r="3.2"/>
+    <!-- Ironport -->
+    <circle class="dot-key" cx="1250" cy="640" r="4"/><text class="plabel" x="1262" y="637">Container Terminal</text>
+    <circle class="dot" cx="1320" cy="690" r="3.2"/>
+    <circle class="dot" cx="1190" cy="600" r="3.2"/>
+    <circle class="dot" cx="1300" cy="600" r="3.2"/>
+    <!-- Sable Island -->
+    <circle class="dot" cx="1360" cy="800" r="3.2"/>
+    <circle class="dot-key" cx="1440" cy="870" r="4"/><text class="plabel" x="1360" y="890">Lighthouse</text>
+  </g>
+
+  <!-- chrome -->
+  <g id="chrome">
+    <rect x="6" y="6" width="1588" height="988" fill="none" stroke="#1c2733" stroke-width="1"/>
+    <!-- corner ticks -->
+    <g class="tick">
+      <path d="M6 40 H30 M40 6 V30"/><path d="M1594 40 H1570 M1560 6 V30"/>
+      <path d="M6 960 H30 M40 994 V970"/><path d="M1594 960 H1570 M1560 994 V970"/>
+    </g>
+    <!-- title -->
+    <text x="40" y="58" fill="#c4b5fd" font-size="30px" font-weight="700" letter-spacing="8px">KESTREL BAY</text>
+    <text x="42" y="78" class="chrome">METROPOLITAN DISPATCH GRID // SECTOR OPS</text>
+    <!-- compass -->
+    <g transform="translate(1524 66)">
+      <circle r="24" fill="none" stroke="#2a3745" stroke-width="1"/>
+      <path d="M0 -20 L6 4 L0 -2 L-6 4 Z" fill="#c4b5fd"/>
+      <text x="0" y="-27" text-anchor="middle" class="chrome" fill="#aebdcc">N</text>
+    </g>
+    <!-- scale bar -->
+    <g transform="translate(40 958)">
+      <rect x="0" y="-6" width="60" height="6" fill="#2a3745"/>
+      <rect x="60" y="-6" width="60" height="6" fill="#0f151d" stroke="#2a3745" stroke-width="1"/>
+      <text x="0" y="12" class="chrome">0</text>
+      <text x="60" y="12" class="chrome" text-anchor="middle">2</text>
+      <text x="124" y="12" class="chrome">4 KM</text>
+    </g>
+  </g>
+</svg>

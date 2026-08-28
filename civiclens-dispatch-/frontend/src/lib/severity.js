@@ -89,5 +89,35 @@ export function severityRank(raw) {
   return severityOf(raw).rank
 }
 
+/* Concrete colours for filled marks — map markers and chart bars. Leaflet and
+   Recharts need a colour string, not a utility class, so these are read back
+   off the same CSS custom properties the classes use; index.css stays the only
+   place a colour is defined.
+
+   `high` reads the deeper mark step rather than --severity-high: a filled mark
+   cannot use the fill inversion that separates critical from high on the chips,
+   so the two would be the same red. See index.css. */
+const MARK_VARIABLE = {
+  low: '--severity-low',
+  medium: '--severity-medium',
+  high: '--severity-high-mark',
+  critical: '--severity-critical',
+}
+
+let markColors = null
+
+export function severityMarkColor(raw) {
+  if (!markColors) {
+    const style = getComputedStyle(document.documentElement)
+    markColors = Object.fromEntries(
+      Object.entries(MARK_VARIABLE).map(([level, variable]) => [
+        level,
+        `rgb(${style.getPropertyValue(variable).trim()})`,
+      ]),
+    )
+  }
+  return markColors[severityOf(raw).key]
+}
+
 export const SEVERITY_ORDER = ['critical', 'high', 'medium', 'low']
 export const STATUS_ORDER = ['pending', 'active', 'resolved']

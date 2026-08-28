@@ -10,6 +10,7 @@ import { DetailPanel } from './components/incidents/detail/DetailPanel'
 import SubmitIncidentForm from './components/forms/SubmitIncidentForm'
 import ToastContainer from './components/shared/ToastContainer'
 import AnalyticsView from './components/analytics/AnalyticsView'
+import MapView from './components/map/MapView'
 import { SlideOver } from './components/ui/SlideOver'
 import { Button } from './components/ui/Button'
 import { AppHeader } from './components/shell/AppHeader'
@@ -44,9 +45,8 @@ function Console({ user, logout }) {
   }, [selectedId, closeDetail])
 
   useEffect(() => {
-    document.title = activeView === 'analytics'
-      ? 'Analytics — CivicLens Dispatch'
-      : 'Live Feed — CivicLens Dispatch'
+    const titles = { analytics: 'Analytics', map: 'Map', live: 'Live Feed' }
+    document.title = `${titles[activeView] ?? 'Live Feed'} — CivicLens Dispatch`
   }, [activeView])
 
   const handleSubmitted = () => {
@@ -67,6 +67,10 @@ function Console({ user, logout }) {
       {activeView === 'analytics' ? (
         <div className="flex-1 overflow-auto p-6">
           <AnalyticsView />
+        </div>
+      ) : activeView === 'map' ? (
+        <div className="flex-1 min-h-0 px-6 py-4">
+          <MapView />
         </div>
       ) : (
         <div className="flex-1 flex flex-col overflow-hidden px-6 py-4 gap-3">

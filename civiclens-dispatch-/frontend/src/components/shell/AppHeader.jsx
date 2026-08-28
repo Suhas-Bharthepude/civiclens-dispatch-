@@ -1,4 +1,4 @@
-import { Activity, BarChart3, LogOut, Siren } from 'lucide-react'
+import { Activity, Map as MapIcon, BarChart3, LogOut, Siren } from 'lucide-react'
 
 import HealthCheck from '../dashboard/HealthCheck'
 import AIStatusIndicator from '../dashboard/AIStatusIndicator'
@@ -7,6 +7,7 @@ import { StatusDot } from '../ui/StatusDot'
 
 const VIEW_TABS = [
   { id: 'live', label: 'Live Feed', icon: Activity },
+  { id: 'map', label: 'Map', icon: MapIcon },
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
 ]
 
