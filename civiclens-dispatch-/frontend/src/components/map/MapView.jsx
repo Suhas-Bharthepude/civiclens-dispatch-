@@ -12,7 +12,7 @@ import { readSpace, imageBounds, positionedIncidents } from './mapSpace'
 import { IncidentMarkers } from './IncidentMarkers'
 import { MapLegend } from './MapLegend'
 
-const MapView = () => {
+const MapView = ({ selectedId, onSelectIncident }) => {
   const places = usePlaces()
   const incidentsQuery = useIncidents('')
 
@@ -56,15 +56,21 @@ const MapView = () => {
         maxZoom={2}
         zoomSnap={0.25}
         attributionControl={false}
-        // Leaflet puts the zoom control top-left, which is where the legend is.
+        // Leaflet puts the zoom control top-left, where the legend is. Bottom
+        // left is the only free corner: the detail panel overlays the right.
         zoomControl={false}
         // Explicit height: Leaflet measures its container on init and renders
         // nothing at all if that height is zero.
         style={{ height: '100%', width: '100%', background: 'rgb(var(--background))' }}
       >
-        <ZoomControl position="bottomright" />
+        <ZoomControl position="bottomleft" />
         <ImageOverlay url={mapImage} bounds={imageBounds(space)} />
-        <IncidentMarkers positioned={positioned} space={space} />
+        <IncidentMarkers
+          positioned={positioned}
+          space={space}
+          selectedId={selectedId}
+          onSelect={onSelectIncident}
+        />
       </MapContainer>
 
       <MapLegend
@@ -72,6 +78,9 @@ const MapView = () => {
         shown={positioned.length}
         unpinned={unpinned}
         placesFailed={places.isError}
+        selectionOffMap={
+          selectedId != null && !positioned.some(({ incident }) => incident.id === selectedId)
+        }
       />
 
       {positioned.length === 0 && (

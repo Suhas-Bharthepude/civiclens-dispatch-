@@ -10,7 +10,7 @@ import { DetailPanel } from './components/incidents/detail/DetailPanel'
 import SubmitIncidentForm from './components/forms/SubmitIncidentForm'
 import ToastContainer from './components/shared/ToastContainer'
 import AnalyticsView from './components/analytics/AnalyticsView'
-import MapView from './components/map/MapView'
+import { MapPane } from './components/map/MapPane'
 import { SlideOver } from './components/ui/SlideOver'
 import { Button } from './components/ui/Button'
 import { AppHeader } from './components/shell/AppHeader'
@@ -69,9 +69,13 @@ function Console({ user, logout }) {
           <AnalyticsView />
         </div>
       ) : activeView === 'map' ? (
-        <div className="flex-1 min-h-0 px-6 py-4">
-          <MapView />
-        </div>
+        <MapPane
+          selectedId={selectedId}
+          onSelectIncident={(incident) => setSelectedId(incident.id)}
+          onCloseDetail={closeDetail}
+          userRole={user.role}
+          showToast={showToast}
+        />
       ) : (
         <div className="flex-1 flex flex-col overflow-hidden px-6 py-4 gap-3">
           <div className="flex-1 grid grid-cols-12 gap-4 overflow-hidden min-h-0">

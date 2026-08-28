@@ -4,7 +4,7 @@ import { cn } from '../../lib/cn'
 // Sits over the map rather than beside it so the image keeps the full pane.
 // pointer-events-none everywhere except nothing — it is purely a key, so it
 // must never intercept a drag meant for the map.
-export function MapLegend({ world, shown, unpinned, placesFailed }) {
+export function MapLegend({ world, shown, unpinned, placesFailed, selectionOffMap }) {
   return (
     <div className="absolute top-3 left-3 z-[810] pointer-events-none">
       <div className="rounded border border-border bg-surface/95 px-3 py-2 flex flex-col gap-2">
@@ -27,6 +27,13 @@ export function MapLegend({ world, shown, unpinned, placesFailed }) {
             </li>
           ))}
         </ul>
+
+        {/* An incident can be selected from the list while having no
+            coordinates, so there is nothing to highlight here. Saying so beats
+            leaving the map looking as though the selection was ignored. */}
+        {selectionOffMap && (
+          <p className="text-caption text-ink-muted">Selected incident has no map position</p>
+        )}
 
         {placesFailed && (
           <p className="text-caption text-sev-high">Place catalogue unavailable — using default map size</p>
