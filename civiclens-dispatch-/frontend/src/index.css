@@ -182,6 +182,47 @@
   }
 }
 
+/* One-time entrance for an incident that just arrived over the socket. A hard
+   expanding ring, deliberately unlike the pulse's soft filled halo, so an
+   arrival reads as an event rather than as a louder heartbeat. It plays once
+   and is then removed from the DOM. */
+.incident-marker__flare {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 3px solid var(--marker-fill);
+  background: none;
+  opacity: 0;
+  pointer-events: none;
+  animation: marker-flare 0.8s cubic-bezier(0.16, 1, 0.3, 1) 1;
+}
+
+@keyframes marker-flare {
+  from {
+    transform: scale(1);
+    opacity: 0.95;
+    border-width: 3px;
+  }
+  to {
+    transform: scale(4.5);
+    opacity: 0;
+    border-width: 1px;
+  }
+}
+
+/* The dot punches in alongside the ring. Skipped when the marker is already
+   selected, because that state holds its own scale and the animation would
+   fight it and then snap back. */
+.incident-marker--flare:not(.incident-marker--selected) .incident-marker__dot {
+  animation: marker-flare-dot 0.45s cubic-bezier(0.16, 1, 0.3, 1) 1;
+}
+
+@keyframes marker-flare-dot {
+  from { transform: scale(0.2); }
+  60%  { transform: scale(1.3); }
+  to   { transform: scale(1); }
+}
+
 /* Selection has to stay legible against its own severity pulse, so the ring is
    crisp and opaque while the halo underneath is damped. */
 .incident-marker--selected {
@@ -216,8 +257,15 @@
   /* Hidden rather than sped up: the global rule below collapses animations to
      0.01ms, which would fire the halo once as a flash. A static marker is the
      honest answer to "no motion". */
-  .incident-marker__halo {
+  .incident-marker__halo,
+  .incident-marker__flare {
     display: none;
+  }
+
+  /* Must match the specificity of the rule it overrides, which carries a
+     :not() — otherwise this loses and the dot still animates. */
+  .incident-marker--flare:not(.incident-marker--selected) .incident-marker__dot {
+    animation: none;
   }
 
   *,

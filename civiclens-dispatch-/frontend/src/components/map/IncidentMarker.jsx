@@ -21,7 +21,7 @@ const DIAMETER = { low: 10, medium: 12, high: 14, critical: 18 }
    had to hand-apply to the SVG path. The tradeoff is losing pathOptions, so
    colour and ring come from CSS custom properties instead — no real loss,
    since those now resolve from the same tokens as everything else. */
-function buildIcon({ meta, fill, pulse, selected }) {
+function buildIcon({ meta, fill, pulse, selected, flare }) {
   const size = DIAMETER[meta.key] ?? DIAMETER.low
   const style = [
     `--marker-fill:${fill}`,
@@ -31,18 +31,23 @@ function buildIcon({ meta, fill, pulse, selected }) {
   ].filter(Boolean).join(';')
 
   return divIcon({
-    className: `incident-marker${selected ? ' incident-marker--selected' : ''}`,
+    className: [
+      'incident-marker',
+      selected && 'incident-marker--selected',
+      flare && 'incident-marker--flare',
+    ].filter(Boolean).join(' '),
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
     html:
       `<span style="${style};position:absolute;inset:0">` +
       (pulse ? '<span class="incident-marker__halo"></span>' : '') +
+      (flare ? '<span class="incident-marker__flare"></span>' : '') +
       '<span class="incident-marker__dot"></span>' +
       '</span>',
   })
 }
 
-export function IncidentMarker({ incident, x, y, space, selected, onSelect }) {
+export function IncidentMarker({ incident, x, y, space, selected, flare, onSelect }) {
   const markerRef = useRef(null)
   const meta = severityOf(incident.severity)
   const label = `${meta.label} ${incident.incident_type || 'incident'} at ${incident.location || 'an unknown place'}`
@@ -53,8 +58,9 @@ export function IncidentMarker({ incident, x, y, space, selected, onSelect }) {
       fill: severityMarkColor(incident.severity),
       pulse: severityPulse(incident.severity),
       selected,
+      flare,
     }),
-    [meta, incident.severity, selected],
+    [meta, incident.severity, selected, flare],
   )
 
   // Leaflet gives the icon tabIndex and role, but its own key handling only
