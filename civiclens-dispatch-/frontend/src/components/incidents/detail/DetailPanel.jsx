@@ -1,24 +1,17 @@
 import { useState } from 'react'
-import { ClipboardList, TriangleAlert } from 'lucide-react'
+import { TriangleAlert } from 'lucide-react'
 
 import { useIncident } from '../../../data/queries'
 import { useUpdateStatus, useDeleteIncident, useReprocessIncident } from '../../../data/mutations'
 import { EmptyState } from '../../ui/EmptyState'
 import { Button } from '../../ui/Button'
+import { DetailShell as Shell, DetailPanelEmpty } from './DetailShell'
 import { DetailHeader } from './DetailHeader'
 import { DetailFacts } from './DetailFacts'
 import { DetailAI } from './DetailAI'
 import { DetailActions } from './DetailActions'
 
 const ref = (id) => `#${String(id).padStart(4, '0')}`
-
-function Shell({ children }) {
-  return (
-    <div className="h-full flex flex-col bg-surface border border-border rounded overflow-hidden">
-      {children}
-    </div>
-  )
-}
 
 export function DetailPanel({ incidentId, onClose, onDeleted, userRole, showToast }) {
   const [error, setError] = useState(null)
@@ -29,19 +22,8 @@ export function DetailPanel({ incidentId, onClose, onDeleted, userRole, showToas
   const reprocess = useReprocessIncident()
   const busy = updateStatus.isPending || removeIncident.isPending
 
-  if (incidentId == null) {
-    return (
-      <Shell>
-        <div className="h-full flex items-center justify-center">
-          <EmptyState
-            icon={ClipboardList}
-            title="No incident selected"
-            description="Select an incident to see its full report, AI analysis and attachments."
-          />
-        </div>
-      </Shell>
-    )
-  }
+  // Defensive: the presence wrapper only mounts this with a real id.
+  if (incidentId == null) return <DetailPanelEmpty />
 
   // Only a hard failure with nothing cached takes over the panel; otherwise the
   // placeholder row keeps the panel usable while the full fetch retries.

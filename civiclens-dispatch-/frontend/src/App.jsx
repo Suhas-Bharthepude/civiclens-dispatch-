@@ -6,7 +6,8 @@ import { useStreamConnected } from './data/streamContext'
 
 import { IncidentList } from './components/incidents/IncidentList'
 import { IncidentCounts } from './components/incidents/IncidentCounts'
-import { DetailPanel } from './components/incidents/detail/DetailPanel'
+import { DetailPanelPresence } from './components/incidents/detail/DetailPanelPresence'
+import { DetailPanelEmpty } from './components/incidents/detail/DetailShell'
 import SubmitIncidentForm from './components/forms/SubmitIncidentForm'
 import ToastContainer from './components/shared/ToastContainer'
 import AnalyticsView from './components/analytics/AnalyticsView'
@@ -98,8 +99,9 @@ function Console({ user, logout }) {
             </div>
 
             <div className="col-span-5 overflow-hidden min-h-0">
-              <DetailPanel
+              <DetailPanelPresence
                 incidentId={selectedId}
+                fallback={<DetailPanelEmpty />}
                 onClose={closeDetail}
                 onDeleted={closeDetail}
                 userRole={user.role}
