@@ -144,6 +144,64 @@
 .leaflet-container .leaflet-tooltip-top::before { border-top-color: rgb(var(--border-strong)); }
 .leaflet-container .leaflet-tooltip-bottom::before { border-bottom-color: rgb(var(--border-strong)); }
 
+/* Incident markers: a dot that stays put, and a halo that pings outward.
+   The halo animates transform and opacity only — both composited, so ~40 of
+   these run on the GPU without touching layout or paint. One keyframe serves
+   every marker; severity varies it through the custom properties set inline
+   from lib/severity, so nothing here has to know the levels exist. */
+.incident-marker__dot,
+.incident-marker__halo {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: var(--marker-fill);
+  box-sizing: border-box;
+}
+
+.incident-marker__dot {
+  /* A ring in the page background separates coincident markers. */
+  border: 2px solid rgb(var(--background));
+  transition: transform 0.12s ease-out;
+}
+
+.incident-marker__halo {
+  opacity: 0;
+  /* The halo is wider than the dot; clicks and focus belong to the dot. */
+  pointer-events: none;
+  animation: marker-pulse var(--pulse-seconds) ease-out infinite;
+}
+
+@keyframes marker-pulse {
+  from {
+    transform: scale(1);
+    opacity: var(--pulse-opacity);
+  }
+  to {
+    transform: scale(var(--pulse-scale));
+    opacity: 0;
+  }
+}
+
+/* Selection has to stay legible against its own severity pulse, so the ring is
+   crisp and opaque while the halo underneath is damped. */
+.incident-marker--selected {
+  --pulse-opacity: 0.16;
+}
+
+.incident-marker--selected .incident-marker__dot {
+  border-color: rgb(var(--accent));
+  box-shadow: 0 0 0 2px rgb(var(--accent));
+  transform: scale(1.25);
+}
+
+.leaflet-container .incident-marker:focus-visible {
+  outline: none;
+}
+
+.leaflet-container .incident-marker:focus-visible .incident-marker__dot {
+  box-shadow: 0 0 0 2px rgb(var(--background)), 0 0 0 4px rgb(var(--accent));
+}
+
 /* Markers are SVG paths made focusable in IncidentMarker. Browsers draw no
    default focus ring on an SVG path, and outline support there is uneven, so
    the ring is drawn with stroke as well. */
@@ -155,6 +213,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* Hidden rather than sped up: the global rule below collapses animations to
+     0.01ms, which would fire the halo once as a flash. A static marker is the
+     honest answer to "no motion". */
+  .incident-marker__halo {
+    display: none;
+  }
+
   *,
   *::before,
   *::after {

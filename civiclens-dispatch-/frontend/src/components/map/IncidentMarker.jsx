@@ -1,41 +1,74 @@
-import { useEffect, useRef } from 'react'
-import { CircleMarker, Tooltip } from 'react-leaflet'
+import { useEffect, useMemo, useRef } from 'react'
+import { Marker, Tooltip } from 'react-leaflet'
+import { divIcon } from 'leaflet'
 
-import { severityOf, severityMarkColor } from '../../lib/severity'
+import { severityOf, severityMarkColor, severityPulse } from '../../lib/severity'
 import { toLatLng } from './mapSpace'
-import { cssColor } from './cssColor'
 
-const RADIUS = { low: 5, medium: 6, high: 7, critical: 9 }
-const SELECTED_BONUS = 4
+// Dot diameters in px. Size carries severity alongside colour, so the ranking
+// survives if hue is lost.
+const DIAMETER = { low: 10, medium: 12, high: 14, critical: 18 }
+
+/* divIcon rather than CircleMarker.
+   A CircleMarker is a bare SVG <path>, and Leaflet draws its circle with arc
+   commands rather than <circle>, so there is no `r` to animate; scaling the
+   path means fighting Leaflet's own transforms on the SVG root. A divIcon is
+   plain HTML this file owns, where the halo is a child element animating
+   transform and opacity — both composited, so forty of them cost nothing.
+
+   It also improves the keyboard story: Leaflet sets tabIndex=0 and
+   role="button" on a marker icon itself, which is what the previous version
+   had to hand-apply to the SVG path. The tradeoff is losing pathOptions, so
+   colour and ring come from CSS custom properties instead — no real loss,
+   since those now resolve from the same tokens as everything else. */
+function buildIcon({ meta, fill, pulse, selected }) {
+  const size = DIAMETER[meta.key] ?? DIAMETER.low
+  const style = [
+    `--marker-fill:${fill}`,
+    pulse && `--pulse-scale:${pulse.scale}`,
+    pulse && `--pulse-seconds:${pulse.seconds}s`,
+    pulse && `--pulse-opacity:${pulse.opacity}`,
+  ].filter(Boolean).join(';')
+
+  return divIcon({
+    className: `incident-marker${selected ? ' incident-marker--selected' : ''}`,
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+    html:
+      `<span style="${style};position:absolute;inset:0">` +
+      (pulse ? '<span class="incident-marker__halo"></span>' : '') +
+      '<span class="incident-marker__dot"></span>' +
+      '</span>',
+  })
+}
 
 export function IncidentMarker({ incident, x, y, space, selected, onSelect }) {
-  const layerRef = useRef(null)
+  const markerRef = useRef(null)
   const meta = severityOf(incident.severity)
-  const base = RADIUS[meta.key] ?? RADIUS.low
   const label = `${meta.label} ${incident.incident_type || 'incident'} at ${incident.location || 'an unknown place'}`
 
-  /* Leaflet renders a CircleMarker as a bare SVG <path>: not focusable, and it
-     fires no keyboard events, because Path only binds mouse ones. Promoting
-     that element is what makes the markers reachable, rather than bolting a
-     parallel list of controls beside the map — the thing that is visible is
-     the thing that takes focus.
+  const icon = useMemo(
+    () => buildIcon({
+      meta,
+      fill: severityMarkColor(incident.severity),
+      pulse: severityPulse(incident.severity),
+      selected,
+    }),
+    [meta, incident.severity, selected],
+  )
 
-     Set from an effect rather than the layer's `add` event so the attributes
-     follow later changes: a socket update can change an incident's severity,
-     and a stale aria-label would then describe the wrong thing. */
+  // Leaflet gives the icon tabIndex and role, but its own key handling only
+  // opens popups, which this map does not use. Enter and Space are wired here
+  // so activation matches the incident list.
   useEffect(() => {
-    const element = layerRef.current?.getElement()
+    const element = markerRef.current?.getElement()
     if (!element) return
 
-    element.setAttribute('tabindex', '0')
-    element.setAttribute('role', 'button')
     element.setAttribute('aria-label', label)
     element.setAttribute('aria-pressed', String(selected))
 
     const onKeyDown = (event) => {
       if (event.key !== 'Enter' && event.key !== ' ') return
-      // Space scrolls the page by default, and Leaflet binds its own key
-      // handlers on the container.
       event.preventDefault()
       event.stopPropagation()
       onSelect(incident)
@@ -43,22 +76,13 @@ export function IncidentMarker({ incident, x, y, space, selected, onSelect }) {
 
     element.addEventListener('keydown', onKeyDown)
     return () => element.removeEventListener('keydown', onKeyDown)
-  }, [label, selected, incident, onSelect])
+  }, [label, selected, incident, onSelect, icon])
 
   return (
-    <CircleMarker
-      ref={layerRef}
-      center={toLatLng(x, y, space)}
-      radius={selected ? base + SELECTED_BONUS : base}
-      pathOptions={{
-        // Selection wears the accent, which sits outside the severity palette,
-        // so a selected marker cannot be misread as a more severe one. The
-        // fill still carries severity; only the ring changes.
-        color: selected ? cssColor('--accent') : cssColor('--background'),
-        weight: selected ? 3 : 2,
-        fillColor: severityMarkColor(incident.severity),
-        fillOpacity: 1,
-      }}
+    <Marker
+      ref={markerRef}
+      position={toLatLng(x, y, space)}
+      icon={icon}
       eventHandlers={{ click: () => onSelect(incident) }}
     >
       <Tooltip direction="top" offset={[0, -8]} opacity={1}>
@@ -68,6 +92,6 @@ export function IncidentMarker({ incident, x, y, space, selected, onSelect }) {
         <br />
         {incident.location || 'Unknown place'}
       </Tooltip>
-    </CircleMarker>
+    </Marker>
   )
 }

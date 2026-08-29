@@ -119,5 +119,25 @@ export function severityMarkColor(raw) {
   return markColors[severityOf(raw).key]
 }
 
+/* Siren pulse, scaled by severity. The numbers live here rather than in CSS so
+   severity stays the one place a level is described; the marker feeds them to a
+   single keyframe animation as custom properties.
+
+   `scale` is how far the halo expands relative to the dot, `seconds` the period,
+   `opacity` the peak brightness at the start of each ping. Critical is the only
+   one meant to catch a wandering eye — the rest are progressively calmer, and
+   low does not pulse at all, because a map where everything moves signals
+   nothing. A null entry renders a static marker with no halo element. */
+export const SEVERITY_PULSE = {
+  critical: { scale: 2.6, seconds: 1.1, opacity: 0.55 },
+  high: { scale: 2.1, seconds: 1.7, opacity: 0.38 },
+  medium: { scale: 1.7, seconds: 2.6, opacity: 0.24 },
+  low: null,
+}
+
+export function severityPulse(raw) {
+  return SEVERITY_PULSE[severityOf(raw).key] ?? null
+}
+
 export const SEVERITY_ORDER = ['critical', 'high', 'medium', 'low']
 export const STATUS_ORDER = ['pending', 'active', 'resolved']
