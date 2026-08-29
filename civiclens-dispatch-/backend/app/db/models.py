@@ -22,10 +22,8 @@ from sqlalchemy import (
     DateTime,       # Date and time type
     MetaData,       # Container that holds table definitions together
     Index,          # Database index for faster queries
+    func,           # SQL functions — func.now() for server-side timestamps
 )
-
-# Import datetime for setting default timestamps
-from datetime import datetime, timezone
 
 
 # ========================================
@@ -67,9 +65,15 @@ incidents = Table(
     Column("map_x", Float, nullable=True),
     Column("map_y", Float, nullable=True),
 
-    # When the incident was created in the database
-    # default=datetime.utcnow sets this automatically on insert
-    Column("created_at", DateTime, default=lambda: datetime.now(timezone.utc)),
+    # When the incident was created in the database.
+    #
+    # func.now() rather than a Python datetime: this column is naive
+    # (TIMESTAMP WITHOUT TIME ZONE), and datetime.now(timezone.utc) is
+    # offset-aware, which asyncpg rejects outright. Letting the database stamp
+    # the row sidesteps the mismatch and matches how every insert already does
+    # it explicitly. This is a client-side default, so it appears in the INSERT
+    # and not in the table DDL — the schema is unchanged.
+    Column("created_at", DateTime, default=func.now()),
 
     # --- File upload paths ---
 
@@ -132,8 +136,9 @@ users = Table(
     # Role string: "admin" or "dispatcher"
     Column("role", String, nullable=False),
 
-    # Creation timestamp — useful for auditing account creation
-    Column("created_at", DateTime, default=lambda: datetime.now(timezone.utc)),
+    # Creation timestamp — useful for auditing account creation.
+    # func.now() for the same reason as incidents.created_at above.
+    Column("created_at", DateTime, default=func.now()),
 )
 
 
