@@ -31,7 +31,7 @@ from app.auth import get_current_user, require_role
 # select: build SELECT queries
 # case: SQL CASE WHEN expressions (used in stats)
 # or_: combine WHERE conditions with OR (used in search)
-from sqlalchemy import func, select, case, or_
+from sqlalchemy import func, select, case, or_, literal_column
 
 
 # Import database connection for executing queries
@@ -253,28 +253,35 @@ async def get_incident_stats():
     Used by the StatsBar component for dashboard KPIs.
     """
 
+    # ONE is an inlined SQL literal, not a bind parameter. count() takes a
+    # polymorphic "any" argument, so it gives the server nothing to infer the
+    # THEN value's type from; an unresolved parameter defaults to text, and the
+    # driver then rejects the Python int with "expected str, got int". Writing
+    # the 1 into the SQL removes the parameter, and with it the inference.
+    ONE = literal_column("1")
+
     stats_query = select(
         # Total count of all incidents
         func.count().label("total"),
         # Counts by severity level
-        func.count(case((incidents.c.severity == "critical", 1))).label("critical_count"),
-        func.count(case((incidents.c.severity == "high", 1))).label("high_count"),
-        func.count(case((incidents.c.severity == "medium", 1))).label("medium_count"),
-        func.count(case((incidents.c.severity == "low", 1))).label("low_count"),
+        func.count(case((incidents.c.severity == "critical", ONE))).label("critical_count"),
+        func.count(case((incidents.c.severity == "high", ONE))).label("high_count"),
+        func.count(case((incidents.c.severity == "medium", ONE))).label("medium_count"),
+        func.count(case((incidents.c.severity == "low", ONE))).label("low_count"),
         # Counts by incident type
-        func.count(case((incidents.c.incident_type == "fire", 1))).label("fire_count"),
-        func.count(case((incidents.c.incident_type == "medical", 1))).label("medical_count"),
-        func.count(case((incidents.c.incident_type == "crime", 1))).label("crime_count"),
-        func.count(case((incidents.c.incident_type == "traffic", 1))).label("traffic_count"),
-        func.count(case((incidents.c.incident_type == "noise", 1))).label("noise_count"),
-        func.count(case((incidents.c.incident_type == "infrastructure", 1))).label("infrastructure_count"),
-        func.count(case((incidents.c.incident_type == "other", 1))).label("other_count"),
+        func.count(case((incidents.c.incident_type == "fire", ONE))).label("fire_count"),
+        func.count(case((incidents.c.incident_type == "medical", ONE))).label("medical_count"),
+        func.count(case((incidents.c.incident_type == "crime", ONE))).label("crime_count"),
+        func.count(case((incidents.c.incident_type == "traffic", ONE))).label("traffic_count"),
+        func.count(case((incidents.c.incident_type == "noise", ONE))).label("noise_count"),
+        func.count(case((incidents.c.incident_type == "infrastructure", ONE))).label("infrastructure_count"),
+        func.count(case((incidents.c.incident_type == "other", ONE))).label("other_count"),
         # Count of high-risk incidents (risk score above 0.7)
-        func.count(case((incidents.c.risk_score > 0.7, 1))).label("high_risk_count"),
+        func.count(case((incidents.c.risk_score > 0.7, ONE))).label("high_risk_count"),
         # Count of incidents with audio files attached
-        func.count(case((incidents.c.audio_path != None, 1))).label("with_audio_count"),
+        func.count(case((incidents.c.audio_path != None, ONE))).label("with_audio_count"),
         # Count of incidents that have been AI-processed (have a summary)
-        func.count(case((incidents.c.summary != None, 1))).label("ai_processed_count"),
+        func.count(case((incidents.c.summary != None, ONE))).label("ai_processed_count"),
     ).select_from(incidents)
 
     row = await database.fetch_one(stats_query)

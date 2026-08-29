@@ -40,7 +40,11 @@ services:
     # Start command — runs to actually start the server
     # --host 0.0.0.0 = accept connections from any IP (required on Render)
     # --port $PORT = use whatever port Render assigns (NEVER hardcode 8000)
-    # 1 worker — free tier has limited RAM; Render sets WEB_CONCURRENCY=1 automatically
+    # 1 worker — free tier has limited RAM; Render sets WEB_CONCURRENCY=1 automatically.
+    # Keep it at 1 unless the simulator changes: services/simulator.py holds its
+    # asyncio task in a module-level global, so each worker would run its own
+    # copy and multiply the spawn rate. The 40-incident cap would still hold —
+    # pruning filters on source — but incidents would arrive N times as fast.
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
 
     # Health check — Render pings this URL to know if the app is alive

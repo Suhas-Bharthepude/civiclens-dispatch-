@@ -28,6 +28,8 @@ from app.routes.incidents import router as incidents_router
 from app.routes.ai_status import router as ai_status_router
 from app.routes.analytics import router as analytics_router
 from app.routes.places import router as places_router
+from app.services import simulator
+from app.services.websocket_manager import manager as ws_manager
 # WebSocket router — provides /ws/incidents for real-time browser updates (Day 71)
 from app.routes.ws_routes import router as ws_router
 # Auth router — login, register, /auth/me (Day 72)
@@ -173,6 +175,14 @@ async def startup_event():
     # Create upload directories (app/media/tmp/audio, /images) if missing
     ensure_upload_dirs()
 
+    # Run the incident simulator only while someone is watching. Wiring it
+    # here keeps websocket_manager unaware of what it is switching on, and
+    # keeps the simulator unaware of how connections are counted.
+    ws_manager.set_lifecycle(
+        on_first_connect=simulator.start,
+        on_last_disconnect=simulator.stop,
+    )
+
     print(f"✅ {settings.APP_TITLE} v{settings.VERSION} started [{settings.ENVIRONMENT}]")
 
 
@@ -182,6 +192,10 @@ async def shutdown_event():
     Runs once when the server shuts down.
     Disconnects from the database cleanly.
     """
+    # Stop the simulator before the database goes away, or an in-flight
+    # insert would fail against a closed connection on the way down.
+    simulator.stop()
+
     # Disconnect the async database — prevents connection leaks
     await database.disconnect()
     print("❌ Database disconnected")

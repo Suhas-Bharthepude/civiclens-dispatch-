@@ -12,8 +12,9 @@
 # Designed to be safe in broadcast: if a connection is broken,
 # we remove it silently instead of crashing the caller.
 
+from typing import Callable, Optional
+
 from fastapi import WebSocket
-import json
 
 
 class ConnectionManager:
@@ -30,15 +31,55 @@ class ConnectionManager:
         # but WebSocket objects are not hashable so list.remove() is the way.
         self.active_connections: list[WebSocket] = []
 
+        # Optional hooks fired when the connection count crosses 0 <-> 1.
+        # Wired in main.py rather than imported here, so this module stays
+        # unaware of whatever it is switching on and off.
+        self._on_first_connect: Optional[Callable[[], None]] = None
+        self._on_last_disconnect: Optional[Callable[[], None]] = None
+
+    def set_lifecycle(
+        self,
+        on_first_connect: Optional[Callable[[], None]] = None,
+        on_last_disconnect: Optional[Callable[[], None]] = None,
+    ) -> None:
+        """Register callbacks for the first connection and the last departure.
+
+        Both are plain synchronous callables: starting and stopping an asyncio
+        task needs create_task() and cancel(), neither of which is awaited.
+        Keeping them sync means disconnect() does not have to become a
+        coroutine, which would change every call site.
+        """
+        self._on_first_connect = on_first_connect
+        self._on_last_disconnect = on_last_disconnect
+
+    @property
+    def count(self) -> int:
+        """Number of dispatchers currently connected."""
+        return len(self.active_connections)
+
     async def connect(self, websocket: WebSocket) -> None:
         """Accept the handshake and register the connection."""
         await websocket.accept()
         self.active_connections.append(websocket)
 
+        if len(self.active_connections) == 1 and self._on_first_connect:
+            self._on_first_connect()
+
     def disconnect(self, websocket: WebSocket) -> None:
-        """Remove a closed or errored connection from the list."""
-        if websocket in self.active_connections:
-            self.active_connections.remove(websocket)
+        """Remove a closed or errored connection from the list.
+
+        The hook lives here rather than in the WebSocket route because
+        broadcast() also removes connections: a browser that dies without a
+        clean close is only noticed when a send to it fails. Hooking the route
+        alone would leave the last disconnect unobserved.
+        """
+        if websocket not in self.active_connections:
+            return
+
+        self.active_connections.remove(websocket)
+
+        if not self.active_connections and self._on_last_disconnect:
+            self._on_last_disconnect()
 
     async def broadcast(self, message: dict) -> None:
         """
