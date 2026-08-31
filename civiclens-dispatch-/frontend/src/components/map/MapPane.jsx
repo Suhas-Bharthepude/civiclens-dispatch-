@@ -5,10 +5,10 @@ import { DetailPanelPresence } from '../incidents/detail/DetailPanelPresence'
    would resize the map every time something is selected, and Leaflet measures
    its container once — a resize needs an explicit invalidateSize, which is a
    whole class of bug avoided by not reflowing at all. */
-export function MapPane({ selectedId, onSelectIncident, onCloseDetail, userRole, showToast }) {
+export function MapPane({ flaringIds, selectedId, onSelectIncident, onCloseDetail, userRole, showToast }) {
   return (
     <div className="flex-1 min-h-0 px-6 py-4 relative">
-      <MapView selectedId={selectedId} onSelectIncident={onSelectIncident} />
+      <MapView flaringIds={flaringIds} selectedId={selectedId} onSelectIncident={onSelectIncident} />
 
       {/* Always mounted, because AnimatePresence has to outlive the panel to
           play its exit. pointer-events-none keeps this 440px strip from

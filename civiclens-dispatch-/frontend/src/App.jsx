@@ -2,6 +2,9 @@ import { useState, useEffect, useCallback } from 'react'
 import { Plus } from 'lucide-react'
 
 import useToast from './hooks/useToast'
+import { useArrivals } from './hooks/useArrivals'
+import { useIncidentAlerts } from './hooks/useIncidentAlerts'
+import { useIncidents } from './data/queries'
 import { useStreamConnected } from './data/streamContext'
 
 import { IncidentList } from './components/incidents/IncidentList'
@@ -25,11 +28,15 @@ function Console({ user, logout }) {
 
   const { toasts, showToast, removeToast } = useToast()
   const wsConnected = useStreamConnected()
+  const alerts = useIncidentAlerts(showToast)
 
-  // Closing the panel used to drop focus on <body>, so the next Tab restarted
-  // from the top of the page. Focus goes back to the row the list was resting
-  // on — the roving tabindex marks it — but only on an explicit close, so
-  // arrowing through the list does not yank focus around.
+  // The same shared incidents query the list and counts read — no extra fetch.
+  const { data: incidents = [] } = useIncidents('')
+
+  // One arrival signal for the whole console: the map's flare reads the same
+  // set these alerts fire from, so the two cannot disagree about what is new.
+  const flaringIds = useArrivals(incidents, alerts.announce)
+
   const closeDetail = useCallback(() => {
     setSelectedId(null)
     requestAnimationFrame(() => {
@@ -63,6 +70,9 @@ function Console({ user, logout }) {
         wsConnected={wsConnected}
         user={user}
         onLogout={logout}
+        voiceEnabled={alerts.enabled}
+        voiceSupported={alerts.supported}
+        onToggleVoice={alerts.toggle}
       />
 
       {activeView === 'analytics' ? (
@@ -71,6 +81,7 @@ function Console({ user, logout }) {
         </div>
       ) : activeView === 'map' ? (
         <MapPane
+          flaringIds={flaringIds}
           selectedId={selectedId}
           onSelectIncident={(incident) => setSelectedId(incident.id)}
           onCloseDetail={closeDetail}

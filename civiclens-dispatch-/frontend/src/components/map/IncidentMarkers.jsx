@@ -1,9 +1,8 @@
 import { IncidentMarker } from './IncidentMarker'
-import { useNewArrivals } from './useNewArrivals'
 
-export function IncidentMarkers({ positioned, space, selectedId, onSelect }) {
-  const flaring = useNewArrivals(positioned.map(({ incident }) => incident.id))
-
+// The flare set is computed once in Console, above the views, so an incident
+// that arrives while the live feed is open is the same "new" the alerts saw.
+export function IncidentMarkers({ positioned, space, selectedId, flaringIds, onSelect }) {
   return positioned.map(({ incident, x, y }) => (
     <IncidentMarker
       key={incident.id}
@@ -12,7 +11,7 @@ export function IncidentMarkers({ positioned, space, selectedId, onSelect }) {
       y={y}
       space={space}
       selected={incident.id === selectedId}
-      flare={flaring.has(incident.id)}
+      flare={flaringIds?.has(incident.id) ?? false}
       onSelect={onSelect}
     />
   ))

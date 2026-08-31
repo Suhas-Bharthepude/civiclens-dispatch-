@@ -12,7 +12,7 @@ import { readSpace, imageBounds, positionedIncidents } from './mapSpace'
 import { IncidentMarkers } from './IncidentMarkers'
 import { MapLegend } from './MapLegend'
 
-const MapView = ({ selectedId, onSelectIncident }) => {
+const MapView = ({ flaringIds, selectedId, onSelectIncident }) => {
   const places = usePlaces()
   const incidentsQuery = useIncidents('')
 
@@ -69,6 +69,7 @@ const MapView = ({ selectedId, onSelectIncident }) => {
           positioned={positioned}
           space={space}
           selectedId={selectedId}
+          flaringIds={flaringIds}
           onSelect={onSelectIncident}
         />
       </MapContainer>
