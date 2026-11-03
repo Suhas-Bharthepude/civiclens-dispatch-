@@ -148,6 +148,25 @@ pytest -v
 
 The test suite covers the full pipeline: submission → background AI processing → retrieval. Completes in ~5 seconds when Hugging Face models are warm.
 
+### End-to-end tests
+
+Five Playwright browser tests in `tests/e2e/` run against the **deployed** app (Vercel + Render). They are read-only: they never submit, edit or delete incidents. `pytest` in `backend/` does not collect them.
+
+```bash
+cd civiclens-dispatch-
+pip install -r backend/requirements-dev.txt
+python -m playwright install chromium
+
+# Login tests are skipped unless these are set. The app logs in by username.
+export CIVICLENS_TEST_EMAIL=dispatcher
+export CIVICLENS_TEST_PASSWORD='<dispatcher password>'
+
+pytest tests/e2e                 # headless
+pytest tests/e2e --headed --slowmo 500   # watch it in a browser window
+```
+
+A session fixture pings the backend's `/health` until it responds, so the first test does not run against a backend that is still waking up. This can take up to a minute on Render's free tier. Screenshots of failed tests go to `tests/e2e/test-results/`, which git ignores. To point at another deployment, set `CIVICLENS_BASE_URL` and `CIVICLENS_BACKEND_URL`.
+
 ---
 
 ## Project Structure
