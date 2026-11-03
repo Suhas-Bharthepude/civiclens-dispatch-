@@ -59,3 +59,6 @@ Thumbs.db
 # Catch every .env variant, including backups
 .env*
 backend/.env*
+
+# Playwright e2e artifacts (failure screenshots, traces)
+tests/e2e/test-results/
