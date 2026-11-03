@@ -1,13 +1,19 @@
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
-// FastAPI puts the human-readable cause in `detail`. Reading it means a failure
-// can say what actually went wrong instead of a bare status code.
+// The backend's global exception handlers (app/error_handlers.py) put the
+// human-readable cause in `message`. `detail` is FastAPI's default shape, kept
+// as a fallback for any response that bypasses those handlers. Reading either
+// means a failure says what actually went wrong instead of a bare status code.
 async function errorFrom(response, fallbackPrefix) {
-  let detail
+  let reason
   try {
-    detail = (await response.json())?.detail
+    const body = await response.json()
+    reason = body?.message ?? body?.detail
   } catch { /* body wasn't JSON */ }
-  return new Error(detail || `${fallbackPrefix}: HTTP ${response.status}`)
+  // A non-string detail (e.g. a raw validation list) would render as
+  // "[object Object]", so only text is shown.
+  if (typeof reason !== 'string') reason = null
+  return new Error(reason || `${fallbackPrefix}: HTTP ${response.status}`)
 }
 
 async function apiRequest(endpoint, options = {}) {
