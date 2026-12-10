@@ -4,6 +4,7 @@ The pruning behaviour is the part worth guarding: it deletes rows, and the only
 thing standing between it and a real incident is a filter on `source`.
 """
 
+import asyncio
 from datetime import datetime, timedelta
 
 import pytest
@@ -11,6 +12,7 @@ from sqlalchemy import func, select
 
 import app.services.simulator as simulator
 from app.db.models import incidents
+from app.services.websocket_manager import ConnectionManager
 
 
 @pytest.fixture
@@ -134,3 +136,124 @@ async def test_simulator_creates_nothing_with_nobody_connected(sim_db, monkeypat
 
     total = await sim_db.fetch_val(select(func.count()).select_from(incidents))
     assert total == 0
+
+
+# ──────────────────────────────────────────────────────────────────────
+# The cap must hold when the last viewer leaves in the middle of a step
+# ──────────────────────────────────────────────────────────────────────
+#
+# Leaving fires stop(), which cancels the simulator task. If that cancel lands
+# between the insert and the prune, the prune never runs and the backlog grows
+# without bound. Production only ever saw it this way: the simulator started
+# and stopped within a second, over and over, and never once logged "Pruned".
+
+class LiveViewer:
+    def __init__(self):
+        self.received = []
+
+    async def accept(self):
+        pass
+
+    async def send_json(self, message):
+        self.received.append(message)
+
+
+class DeadViewer(LiveViewer):
+    """A socket whose browser is gone: noticed only when a send fails."""
+
+    async def send_json(self, message):
+        raise RuntimeError("socket is dead")
+
+
+class PauseAfterFirstInsert:
+    """Pass-through Database that, after the first INSERT, signals `inserted`
+    and holds the step until `resume` is set."""
+
+    def __init__(self, db, inserted, resume):
+        self._db, self._inserted, self._resume = db, inserted, resume
+        self._fired = False
+
+    def __getattr__(self, name):
+        return getattr(self._db, name)
+
+    async def execute(self, query, values=None):
+        result = await self._db.execute(query, values)
+        if query.is_insert and not self._fired:
+            self._fired = True
+            self._inserted.set()
+            await self._resume.wait()
+        return result
+
+
+@pytest.fixture
+def lifecycle(sim_db, monkeypatch):
+    """A real ConnectionManager wired to the real start/stop, as main.py does.
+
+    One seed incident and a long idle delay, so each test drives exactly one step.
+    """
+    manager = ConnectionManager()
+    manager.set_lifecycle(on_first_connect=simulator.start, on_last_disconnect=simulator.stop)
+    monkeypatch.setattr(simulator, "ws_manager", manager)
+    monkeypatch.setattr(simulator, "SEED_BURST", (1, 1))
+    monkeypatch.setattr(simulator, "MIN_DELAY_SECONDS", 3600)
+    monkeypatch.setattr(simulator, "MAX_DELAY_SECONDS", 3600)
+    yield manager
+    simulator.stop()  # never leak a running loop into the next test
+
+
+async def seed_backlog(db):
+    """MAX_SIMULATED + 10 old simulated rows, so a prune has work to do."""
+    base = datetime(2026, 1, 1)
+    for i in range(simulator.MAX_SIMULATED + 10):
+        await insert(db, description=f"backlog {i}", created_at=base + timedelta(minutes=i))
+
+
+async def assert_stopped_at_cap(db, task):
+    done, _ = await asyncio.wait({task}, timeout=5)
+    assert task in done, "simulator task orphaned: still running after its last viewer left"
+    assert task.cancelled()
+    assert not simulator.is_running()
+
+    others = [t for t in asyncio.all_tasks() if t is not asyncio.current_task() and not t.done()]
+    assert not others, f"tasks left running: {others}"
+
+    counts = await counts_by_source(db)
+    assert counts["simulated"] == simulator.MAX_SIMULATED, "prune skipped: the cap was not enforced"
+
+    newest = await db.fetch_val(
+        select(incidents.c.description)
+        .order_by(incidents.c.created_at.desc(), incidents.c.id.desc())
+    )
+    assert not newest.startswith("backlog"), "the new incident was pruned instead of the oldest"
+
+
+async def test_cap_holds_when_the_last_viewer_is_found_dead_mid_broadcast(lifecycle, sim_db):
+    """broadcast() finds the dead socket and disconnects it, so stop() fires
+    from inside the simulator's own step, after the insert and before the prune."""
+    await seed_backlog(sim_db)
+
+    await lifecycle.connect(DeadViewer())
+    task = simulator._task
+
+    await assert_stopped_at_cap(sim_db, task)
+
+
+async def test_cap_holds_when_the_last_viewer_closes_cleanly_mid_step(lifecycle, sim_db, monkeypatch):
+    """The WebSocket route's task disconnects the viewer right after the insert,
+    so stop() cancels the simulator from outside while its step is in flight."""
+    await seed_backlog(sim_db)
+    inserted, closed = asyncio.Event(), asyncio.Event()
+    monkeypatch.setattr(simulator, "database", PauseAfterFirstInsert(sim_db, inserted, closed))
+    viewer = LiveViewer()
+
+    async def ws_route_close():
+        await inserted.wait()
+        lifecycle.disconnect(viewer)  # the WebSocketDisconnect path in ws_routes
+        closed.set()
+
+    route = asyncio.create_task(ws_route_close())
+    await lifecycle.connect(viewer)
+    task = simulator._task
+    await route
+
+    await assert_stopped_at_cap(sim_db, task)

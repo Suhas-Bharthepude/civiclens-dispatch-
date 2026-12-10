@@ -31,6 +31,10 @@ MAX_DELAY_SECONDS = 75
 
 _task: asyncio.Task | None = None
 
+# Tasks that stop() has cancelled but that are still finishing a shielded step.
+# stop() forgets _task immediately, so without this nothing could wait for them.
+_stopping: set[asyncio.Task] = set()
+
 
 def start() -> None:
     """Start the simulator if it is not already running.
@@ -53,8 +57,22 @@ def stop() -> None:
     global _task
     if _task is not None and not _task.done():
         _task.cancel()
+        _stopping.add(_task)
+        _task.add_done_callback(_stopping.discard)
         logger.info("Incident simulator stopped")
     _task = None
+
+
+async def wait_stopped(timeout: float) -> bool:
+    """Wait for stopped simulator tasks to finish their in-flight step.
+
+    For shutdown, so the database is not closed under a step that is still
+    pruning. Returns False if any were still running when the timeout expired.
+    """
+    if not _stopping:
+        return True
+    _, pending = await asyncio.wait(set(_stopping), timeout=timeout)
+    return not pending
 
 
 def is_running() -> bool:
@@ -66,15 +84,36 @@ async def _run() -> None:
         # Seed a short burst so a dispatcher arriving at an empty map sees
         # something immediately rather than waiting out the first delay.
         for _ in range(random.randint(*SEED_BURST)):
-            await _create_incident()
+            await _step()
             await asyncio.sleep(random.uniform(0.4, 1.5))
 
         while True:
             await asyncio.sleep(random.uniform(MIN_DELAY_SECONDS, MAX_DELAY_SECONDS))
-            await _create_incident()
+            await _step()
 
     except asyncio.CancelledError:
         # Normal shutdown when the last dispatcher disconnects.
+        raise
+
+
+async def _step() -> None:
+    """Run one _create_incident to completion, even if the simulator is cancelled.
+
+    The last viewer can leave in the middle of a step, and stop() then cancels
+    this task between the insert and the prune. Leaving can happen inside the
+    step itself (a dead socket found by its own broadcast) or in another task
+    (a clean close in the WebSocket route). Either way, an unshielded cancel
+    skips _prune and the MAX_SIMULATED cap is never enforced.
+
+    The step runs as a child task behind shield(), so a cancel interrupts only
+    the wait. The child still finishes insert -> broadcast -> prune, and the
+    cancellation is re-raised once it has.
+    """
+    child = asyncio.ensure_future(_create_incident())
+    try:
+        await asyncio.shield(child)
+    except asyncio.CancelledError:
+        await child  # finish insert -> broadcast -> prune
         raise
 
 

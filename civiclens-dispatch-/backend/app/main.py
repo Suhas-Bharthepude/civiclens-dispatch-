@@ -196,6 +196,12 @@ async def shutdown_event():
     # insert would fail against a closed connection on the way down.
     simulator.stop()
 
+    # A cancelled simulator still finishes its current step (insert, broadcast,
+    # prune), so give that a moment. This also covers a task stopped earlier by
+    # the last viewer leaving, which stop() above no longer holds a reference to.
+    if not await simulator.wait_stopped(timeout=2.0):
+        print("⚠️  Simulator step still running at shutdown; disconnecting anyway")
+
     # Disconnect the async database — prevents connection leaks
     await database.disconnect()
     print("❌ Database disconnected")
@@ -238,42 +244,6 @@ async def health_check():
     }
 
 
-@app.get("/config")
-async def get_config():
-    """
-    Show current configuration (no secrets).
-    Useful for verifying which environment is active after deploying.
-    The database URL is partially masked to avoid exposing credentials.
-    """
-    return {
-        "app_title": settings.APP_TITLE,
-        "version": settings.VERSION,
-        "environment": settings.ENVIRONMENT,
-
-        # Use effective_debug so this always shows the real runtime value
-        "debug": settings.effective_debug,
-
-        # Mask credentials from the DB URL — only show the host/db portion
-        "database": settings.DATABASE_URL.split("@")[-1] if "@" in settings.DATABASE_URL else settings.DATABASE_URL,
-
-        # Show the actual CORS origins being enforced
-        "cors_origins": settings.effective_cors_origins,
-
-        # Show effective log level (may differ from LOG_LEVEL setting in prod)
-        "log_level": settings.effective_log_level,
-
-        "upload_dir": settings.UPLOAD_DIR,
-
-        # Convert bytes to MB for readability
-        "max_upload_size_mb": settings.MAX_UPLOAD_SIZE / (1024 * 1024),
-
-        # Only show whether the key is set — never expose the actual token
-        "huggingface_key_set": bool(settings.HUGGINGFACE_API_KEY),
-
-        "use_mock_ai": settings.USE_MOCK_AI,
-    }
-
-
 @app.get("/health/pipeline")
 async def pipeline_health():
     """
@@ -313,33 +283,3 @@ async def pipeline_health():
         "services": services,
         "database": db,
     }
-
-
-@app.get("/echo/{name}")
-async def echo_name(name: str):
-    """
-    Echo endpoint — demonstrates path parameters.
-    Example: GET /echo/Alice → {"hello": "Alice"}
-    """
-    return {"hello": name}
-
-
-@app.get("/incidents_dummy")
-async def incidents_dummy(severity: str = None):
-    """
-    Dummy incidents endpoint — demonstrates query parameters.
-    Returns mock data, optionally filtered by severity.
-    Example: GET /incidents_dummy?severity=high
-    """
-    # Static mock data for demonstration
-    all_incidents = [
-        {"id": 1, "description": "Fire on Main Street",  "severity": "high", "source": "citizen"},
-        {"id": 2, "description": "Minor car accident",   "severity": "low",  "source": "police"},
-        {"id": 3, "description": "Medical emergency",    "severity": "high", "source": "dispatcher"},
-        {"id": 4, "description": "Noise complaint",      "severity": "low",  "source": "citizen"},
-    ]
-
-    # Filter by severity if provided, otherwise return all
-    if severity:
-        return [i for i in all_incidents if i["severity"] == severity]
-    return all_incidents
