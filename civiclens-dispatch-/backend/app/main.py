@@ -21,7 +21,8 @@ from app.db.models import incidents, users  # noqa: F401
 # Import config — settings reads from .env and adjusts based on ENVIRONMENT
 # configure_logging sets up Python logging based on environment
 # print_startup_summary prints a readable config summary in development only
-from app.config import settings, configure_logging, print_startup_summary
+# redact_database_url hides the DB password before the URL is printed
+from app.config import settings, configure_logging, print_startup_summary, redact_database_url
 
 # Import routers — each handles a different group of endpoints
 from app.routes.incidents import router as incidents_router
@@ -170,7 +171,8 @@ async def startup_event():
     """
     # Connect the async database — must happen before any queries run
     await database.connect()
-    print(f"✅ Database connected: {settings.DATABASE_URL}")
+    # Redacted: this line lands in the hosting provider's logs on every restart
+    print(f"✅ Database connected: {redact_database_url(settings.DATABASE_URL)}")
 
     # Create upload directories (app/media/tmp/audio, /images) if missing
     ensure_upload_dirs()

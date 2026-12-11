@@ -18,6 +18,9 @@
 import os
 import logging
 
+# make_url parses database URLs; used to redact passwords before printing them
+from sqlalchemy.engine import make_url
+
 # Import load_dotenv to load variables from the .env file
 # The .env file is read once when this module is first imported
 from dotenv import load_dotenv
@@ -206,6 +209,27 @@ def configure_logging() -> None:
     )
 
 
+def redact_database_url(url: str) -> str:
+    """
+    Return a database URL that is safe to print or log.
+
+    The password is replaced with ***, whether it is in the userinfo
+    (user:pass@host) or in a ?password= query parameter. The driver, user,
+    host and database name are kept, so the line still says where we connected.
+    A URL with no credentials, such as a SQLite path, comes back unchanged.
+
+    If the URL cannot be parsed, a placeholder is returned rather than the
+    raw string, since that could still contain the password.
+    """
+    try:
+        parsed = make_url(url)
+        if "password" in parsed.query:
+            parsed = parsed.update_query_dict({"password": "***"})
+        return parsed.render_as_string(hide_password=True)
+    except Exception:
+        return "<unparseable database URL>"
+
+
 def print_startup_summary() -> None:
     """
     Print a human-readable configuration summary to the terminal.
@@ -214,11 +238,7 @@ def print_startup_summary() -> None:
     if not settings.is_development:
         return
 
-    db_display = (
-        settings.DATABASE_URL.split("@")[-1]
-        if "@" in settings.DATABASE_URL
-        else settings.DATABASE_URL
-    )
+    db_display = redact_database_url(settings.DATABASE_URL)
 
     print("\n" + "=" * 50)
     print(f"  {settings.APP_TITLE} v{settings.VERSION}")
